@@ -40,5 +40,10 @@ case "$*" in
         dir="$HOME/Pictures/screenshot"; mkdir -p "$dir"
         file="$dir/full-$(date +%Y%m%d-%H%M%S).png"
         grim "$file" && wl-copy --type image/png < "$file" && notify-send -a "Screenshot" -i "$file" "Screenshot copied" "$file" ;;
+    "screenshot-screen")                    # only the focused monitor, saved + copied
+        dir="$HOME/Pictures/screenshot"; mkdir -p "$dir"
+        out=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
+        file="$dir/screen-$(date +%Y%m%d-%H%M%S).png"
+        grim -o "$out" "$file" && wl-copy --type image/png < "$file" && notify-send -a "Screenshot" -i "$file" "Screen copied" "$file" ;;
     *) notify "Unknown shortcut" "$*" ;;
 esac

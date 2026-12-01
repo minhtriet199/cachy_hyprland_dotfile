@@ -603,6 +603,15 @@
   "repeating": false
  },
  {
+  "keys": "SUPER + SHIFT + S",
+  "action": "exec",
+  "arg": "~/.config/hypr/scripts/shell-cmd.sh screenshot-screen",
+  "category": "Utilities",
+  "desc": "Screenshot current screen",
+  "locked": false,
+  "repeating": false
+ },
+ {
   "keys": "SUPER + SHIFT + W",
   "action": "exec",
   "arg": "~/.config/hypr/scripts/shell-cmd.sh panel-toggle wallpaper",

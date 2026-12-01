@@ -58,7 +58,7 @@ Item {
         id: top
         x: 18; y: 18; width: parent.width - 36
         spacing: 12
-        PhoneStatus { svc: home.svc; right2: home.svc.wifi.on ? home.svc.wifi.ssid : "offline" }
+        PhoneStatus { svc: home.svc; right2: home.svc.wired.dev ? home.svc.wiredTitle : home.svc.wifi.on ? home.svc.wifi.ssid : "offline" }
         // what to search
         Item { width: parent.width; height: 49 + 6
             PhoneTabs { y: 6; labels: home.modes; current: home.mode; onPicked: i => home.mode = i } }

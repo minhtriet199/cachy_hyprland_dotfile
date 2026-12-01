@@ -19,7 +19,10 @@ DropCard {
         x: 24; y: 18; width: d.width - 48 - btns.width - 8; height: 62
         UiText { text: d.listing ? d.todo.boards.length + " boards" : d.todo.items.length ? d.todo.done + " / " + d.todo.items.length + " done" : "To-do"
             fam: "n"; px: 12; w: 900; track: 1; color: Theme.textDeep }
-        UiStrokeText { visible: !nameIn.visible; y: 18; width: parent.width; text: d.listing ? "Boards" : d.todo.name || "…"; px: 30; weight: 700; strokeW: 6; strokeColor: Theme.ink
+        // long names shrink to fit beside the buttons (16 px floor, clipped past that)
+        TextMetrics { id: nameTm; text: d.listing ? "Boards" : d.todo.name || "…"; font.family: Theme.display; font.weight: 700; font.pixelSize: 30 }
+        UiStrokeText { visible: !nameIn.visible; y: 18 + (30 - px) / 2; width: parent.width; clip: true; text: nameTm.text
+            px: Math.max(16, Math.min(30, 30 * (parent.width - 8) / Math.max(1, nameTm.advanceWidth))); weight: 700; strokeW: 6; strokeColor: Theme.ink
             MouseArea { anchors.fill: parent; enabled: !d.listing; cursorShape: Qt.IBeamCursor
                 onClicked: { nameIn.text = d.todo.name; nameIn.visible = true; nameIn.forceActiveFocus(); nameIn.selectAll() } } }
         TextInput { id: nameIn; visible: false; y: 22; width: parent.width; clip: true

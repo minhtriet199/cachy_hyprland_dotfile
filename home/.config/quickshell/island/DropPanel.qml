@@ -7,7 +7,7 @@ DropCard {
     id: d
     property var svc
     property string kind: "wifi"
-    readonly property var info: kind === "wifi" ? ["wifi", "Wi-Fi", svc.wifi.on ? (svc.wifi.ssid || "Not connected") : "Off", Theme.gSea[1]]
+    readonly property var info: kind === "wifi" ? (svc.wired.dev ? [svc.wiredIcon, "Network", svc.wiredTitle + " · " + svc.wiredSub, Theme.gSea[1]] : ["wifi", "Wi-Fi", svc.wifi.on ? (svc.wifi.ssid || "Not connected") : "Off", Theme.gSea[1]])
                               : kind === "bt" ? ["bluetooth", "Bluetooth", btText, Theme.gChip[1]]
                               : ["volume", "Sound", Pipewire.defaultAudioSink ? (Pipewire.defaultAudioSink.description || "Output") : "", Theme.gLeaf[1]]
     readonly property string btText: {

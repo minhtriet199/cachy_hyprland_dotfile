@@ -289,12 +289,15 @@ Singleton {
             // hyprsunset does night light (temperature < 6000) and gamma; only asked while it runs
             "case \"$p\" in *\" hyprsunset \"*) t=$(hyprctl hyprsunset temperature 2>/dev/null); echo night=$([ \"${t:-6000}\" -lt 6000 ] && echo on || echo off); echo gam=$(hyprctl hyprsunset gamma 2>/dev/null);; *) echo night=off; echo gam=100;; esac",
             "read -r x 2>/dev/null < /sys/class/net/ap0/operstate && echo hs=$x",
+            // wired / USB tethering in use = a real (not Wi-Fi, not virtual) interface holding a default route; USB → phone's product name
+            "while read -r i d _; do [ \"$d\" = 00000000 ] && [ -e /sys/class/net/$i/device ] && [ ! -d /sys/class/net/$i/wireless ] || continue; p=; read -r p 2>/dev/null < /sys/class/net/$i/device/../product; case $(readlink -f /sys/class/net/$i) in */usb*) u=1;; *) u=0;; esac; echo \"eth=$i|$u|$p\"; break; done < /proc/net/route",
             "rx=0; tx=0; { read -r _; read -r _; while read -r l; do set -- ${l/:/ }; [ \"$1\" = lo ] && continue; rx=$((rx + $2)); tx=$((tx + ${10})); done; } < /proc/net/dev; echo \"net=$rx $tx\""
         ].join("; ")]
         stdout: StdioCollector { onStreamFinished: {
             const v = {}; for (const l of this.text.split("\n")) { const i = l.indexOf("="); if (i > 0) v[l.slice(0, i)] = l.slice(i + 1).trim() }
             s.wifi = { on: v.wifi === "enabled", ssid: v.ssid || "" };
             s.wifiSignal = parseInt(v.sig) || 0;
+            const e = (v.eth || "").split("|"); s.wired = { dev: e[0] || "", usb: e[1] === "1", name: e[2] || "" };
             s.airplane = v.rf === "1";
             s.nmState = v.nm || ""; s.nmConn = v.conn || "";
             s.warp = { connected: v.warp === "on" };
@@ -758,11 +761,16 @@ Singleton {
     property string nmState: ""                     // NetworkManager: connected · connecting · disconnected · asleep …
     property string nmConn: ""                      // connectivity: full · limited · portal · none · unknown
     readonly property bool wifiConnecting: wifiBusy || nmState.startsWith("connecting")
-    readonly property bool noInternet: !!wifi.ssid && (nmConn === "limited" || nmConn === "portal" || nmConn === "none")
+    // wired / USB tethering (from the poll): like Windows, the bar icon shows it instead of Wi-Fi while it's in use
+    property var wired: ({ dev: "", usb: false, name: "" })
+    readonly property string wiredIcon: wired.usb ? "tether" : "ethernet"
+    readonly property string wiredTitle: wired.usb ? "USB tethering" : "Ethernet"
+    readonly property string wiredSub: wired.usb && wired.name ? wired.name : wired.dev
+    readonly property bool noInternet: (!!wifi.ssid || !!wired.dev) && (nmConn === "limited" || nmConn === "portal" || nmConn === "none")
     property bool wifiFailed: false                 // a connect attempt just failed → red "!" for 15 s
     Timer { id: wifiFailTimer; interval: 15000; onTriggered: s.wifiFailed = false }
     onWifiErrorChanged: if (wifiError !== "") { wifiFailed = true; wifiFailTimer.restart() }
-    readonly property string wifiIcon: !wifi.on ? "wifiOff" : wifiConnecting ? "connecting" : !wifi.ssid ? "none"
+    readonly property string wifiIcon: wired.dev ? wiredIcon : !wifi.on ? "wifiOff" : wifiConnecting ? "connecting" : !wifi.ssid ? "none"
                                      : wifiSignal >= 67 ? "wifi" : wifiSignal >= 34 ? "wifi2" : "wifi1"
     readonly property string wifiBadge: wifiFailed ? "error" : (noInternet && !wifiConnecting ? "nointernet" : "")
 

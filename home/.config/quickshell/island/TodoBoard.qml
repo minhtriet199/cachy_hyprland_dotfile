@@ -83,7 +83,9 @@ Item {
                         UiCandy { x: 8 * b.k; y: 7 * b.k; width: 22 * b.k; height: width; radius: 7 * b.k; bw: 2; drop: 0; hi: 0
                             fill: row.it.done ? Theme.gLeaf : Theme.paper; pressable: true
                             onClicked: b.todo.toggle(row.i)
-                            Glyph { visible: row.it.done; anchors.centerIn: parent; name: "check"; size: 13 * b.k; stroke: 3 } }
+                            Glyph { visible: row.it.done; anchors.centerIn: parent; name: "check"; size: 13 * b.k; stroke: 3 }
+                            // own outline: the empty box vanished on the cream row in borderless box styles
+                            Rectangle { visible: !row.it.done; anchors.fill: parent; radius: 7 * b.k; color: "transparent"; border.width: 2; border.color: Theme.textSoft } }
                         Column {
                             id: inner
                             x: 38 * b.k; y: 7 * b.k; width: row.width - x - 34 * b.k; spacing: 6 * b.k

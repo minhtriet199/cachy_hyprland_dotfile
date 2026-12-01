@@ -13,6 +13,7 @@ Item {
     property bool main: true                // phone only on the main screen
     property bool greeter: false            // login screen (island-greeter): "Log in" wording, user pick, no "Locked since"
     property bool reveal: false             // eye button: show the password as text instead of dots
+    property bool allSel: false             // Ctrl+A: whole password selected (next key replaces / Backspace clears it)
     property string wall: Prefs.lockWallpaper   // lock wallpaper (Island's wallpaper preview passes another in)
     Connections { target: ls.lock; function onPasswordChanged() { if (ls.lock.password === "") ls.reveal = false } }
     readonly property real sc: height / 1080
@@ -162,6 +163,9 @@ Item {
                         px: 20; w: 700; color: ls.lock.failed ? Theme.berry : Theme.textDeep }
                     Rectangle {
                         x: 18; y: 54; width: parent.width - 36; height: 40; radius: 20; color: "#2C4A54"
+                        // Ctrl+A selection highlight
+                        Rectangle { visible: ls.allSel && ls.lock.password.length > 0; x: 8; width: parent.width - 48; height: 30; radius: 15
+                            anchors.verticalCenter: parent.verticalCenter; color: Theme.sea; opacity: 0.55 }
                         UiText { visible: ls.reveal && ls.lock.password.length > 0; anchors.centerIn: parent; width: parent.width - 80; horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideLeft; text: ls.lock.password; px: 17; w: 700; color: "#FFF3C4" }
                         // eye: show / hide the password
@@ -188,7 +192,7 @@ Item {
                             }
                             // blinking cursor after the dots
                             Rectangle {
-                                visible: ls.activeFocus && !ls.lock.busy
+                                visible: ls.activeFocus && !ls.lock.busy && !ls.allSel
                                 width: 3; height: 20; radius: 1.5; color: "#FFF3C4"; anchors.verticalCenter: parent.verticalCenter
                                 SequentialAnimation on opacity { running: parent.visible; loops: Animation.Infinite
                                     NumberAnimation { to: 0; duration: 500; easing.type: Easing.InQuad } NumberAnimation { to: 1; duration: 500; easing.type: Easing.OutQuad } }
@@ -260,9 +264,13 @@ Item {
         const ch = e.text && e.text.length === 1 && e.text.charCodeAt(0) >= 32 ? e.text : "";
         if (!ls.lock.phoneUp) { if (e.key !== Qt.Key_Escape) { ls.raise(); if (ch && ch !== " ") ls.lock.password += ch } return }
         idle.restart();
-        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) ls.lock.tryUnlock();
-        else if (e.key === Qt.Key_Backspace) ls.lock.password = (e.modifiers & Qt.ControlModifier) ? "" : ls.lock.password.slice(0, -1);
+        const sel = ls.allSel; ls.allSel = false;
+        if (e.key === Qt.Key_A && (e.modifiers & Qt.ControlModifier)) ls.allSel = ls.lock.password.length > 0;
+        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) ls.lock.tryUnlock();
+        else if (e.key === Qt.Key_Backspace || (sel && e.key === Qt.Key_Delete))
+            ls.lock.password = sel || (e.modifiers & Qt.ControlModifier) ? "" : ls.lock.password.slice(0, -1);
         else if (e.key === Qt.Key_Escape) { if (ls.pwArmed) ls.pwCancel(); else if (ls.lock.password) ls.lock.password = ""; else ls.lock.phoneUp = false }
-        else if (ch) { ls.lock.password += ch; ls.lock.failed = false }
+        else if (ch) { ls.lock.password = (sel ? "" : ls.lock.password) + ch; ls.lock.failed = false }
+        else if (sel && (e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier | Qt.MetaModifier))) ls.allSel = true  // lone modifier keeps it
     }
 }

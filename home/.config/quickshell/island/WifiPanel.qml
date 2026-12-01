@@ -20,6 +20,10 @@ Item {
         id: col
         visible: w.detail === ""
         width: w.width; spacing: 10
+        // wired / USB tethering in use: shown first, like Windows' network list
+        UiRow { visible: w.svc.wired.dev !== ""; width: parent.width; pressable: false; active: true
+            glyph: w.svc.wiredIcon; title: w.svc.wiredTitle
+            sub: (w.svc.noInternet ? "No internet" : "Connected") + " · " + w.svc.wiredSub + " · ↓ " + w.svc.netDown }
         Item {
             width: parent.width; height: 30
             UiText { anchors.verticalCenter: parent.verticalCenter; text: "WI-FI"; fam: "n"; px: 11; w: 900; track: 1.4; color: Theme.textSoft }

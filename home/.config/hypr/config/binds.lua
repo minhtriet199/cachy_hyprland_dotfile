@@ -108,6 +108,7 @@ hl.bind("SUPER + P", hl.dsp.exec_cmd("hyprpicker -a -n"), { description = "Color
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/shell-cmd.sh screenshot-region"), { description = "Screenshot region" })
 hl.bind("SUPER + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/snip.sh"), { description = "Snip to clipboard" })
 hl.bind("SUPER + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/shell-cmd.sh screenshot-fullscreen"), { description = "Screenshot full screen" })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/shell-cmd.sh screenshot-screen"), { description = "Screenshot current screen" })
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/shell-cmd.sh panel-toggle wallpaper"), { description = "Wallpaper picker" })
 hl.bind("SUPER + N", hl.dsp.exec_cmd("qs -c island ipc call island drop todo"), { description = "To-do notes" })
 hl.bind("SUPER + V", hl.dsp.exec_cmd("~/.config/hypr/scripts/shell-cmd.sh panel-toggle clipboard"), { description = "Clipboard history" })
