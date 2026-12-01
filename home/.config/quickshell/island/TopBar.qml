@@ -3,6 +3,8 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Services.SystemTray
+import Quickshell.Io
+import Quickshell.Services.UPower
 import Quickshell.Widgets
 
 // The top bar: three groups of candy pills (left · centre · right), like the canvas "Main" board.
@@ -21,6 +23,15 @@ Item {
     // narrow screen (laptop: ~2120 design px, the monitor ~2360): no empty workspaces, short weather, no visualizer,
     // no net speed, no colour picker (Super+P) — the same pills, just less in them
     readonly property bool compact: width < 2250
+    // any wireless mouse that reports its battery (UPower, live, no polling) → the battery pill shows it instead of the watts
+    readonly property var mouseBat: UPower.devices.values.find(d => d.type === UPowerDeviceType.Mouse && d.isPresent) ?? null
+    // some mice (Logitech HID++ like the G304) only report a level: no CAPACITY in sysfs → show the level word, not a fake %
+    // (UPower turns the level into 100 / 70 / 55 / 10 / 5 %). Read once per mouse; Bluetooth ones (path with "/") are exact
+    property bool mouseExact: true
+    FileView { id: mouseUevent; path: bar.mouseBat && !bar.mouseBat.nativePath.includes("/") ? "/sys/class/power_supply/" + bar.mouseBat.nativePath + "/uevent" : ""
+        onLoaded: bar.mouseExact = mouseUevent.text().includes("POWER_SUPPLY_CAPACITY=") }
+    readonly property string mouseText: !mouseBat ? "" : mouseExact ? Math.round(mouseBat.percentage * 100) + "%"
+        : mouseBat.percentage >= 0.9 ? "Full" : mouseBat.percentage >= 0.65 ? "High" : mouseBat.percentage >= 0.3 ? "OK" : "Low"
 
     // ── left: places & weather & music ──
     Row {
@@ -315,7 +326,11 @@ Item {
             fill: Theme.gLeaf; pressable: true
             onClicked: bar.drop("battery", batPill)
             BarBattery { level: bar.svc.battery.percent / 100; charging: bar.svc.battery.charging; plugged: bar.svc.battery.plugged }
-            UiText { text: bar.svc.battery.percent + "%" + (bar.svc.sysmon.ok ? " | " + Math.round(bar.svc.sysmon.powerW) + "W" : ""); px: 16; w: 600 }   // + power in use (System dropdown's figure)
+            // + the mouse's battery when one reports it, else power in use (System dropdown's figure)
+            UiText { text: bar.svc.battery.percent + "%" + (!bar.mouseBat && bar.svc.sysmon.ok ? " | " + Math.round(bar.svc.sysmon.powerW) + "W" : ""); px: 16; w: 600 }
+            Row { visible: !!bar.mouseBat; spacing: 2; Layout.leftMargin: -2
+                Glyph { anchors.verticalCenter: parent.verticalCenter; name: "mouse"; size: 16; stroke: 2.3 }
+                UiText { anchors.verticalCenter: parent.verticalCenter; text: bar.mouseText; px: 16; w: 600 } }
         }
         UiCandy {
             width: 42; height: 42
