@@ -48,6 +48,24 @@
     "#ebd6d6",
     "#dcb7b7"
   ],
+  "todoSeen": {
+    "/home/gamer/Documents/Todo/Gaming backlogs.md": [
+      "Devil May Cry 5",
+      "Hi-Fi Rush",
+      "Mario",
+      "Roboquest",
+      "No Rest for the Wicked",
+      "Haste",
+      "BlazBlue Entropy Effect",
+      "Fallout: New Vegas",
+      "Corsair Cove",
+      "Persona 5",
+      "Lies of P",
+      "Monsters Are Coming!",
+      "Shin Megami Tensei V",
+      "Shadow Gambit: The Cursed Crew"
+    ]
+  },
   "phoneRemember": false,
   "phoneWinLast": true,
   "phoneBigLast": false,

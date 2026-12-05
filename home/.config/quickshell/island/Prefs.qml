@@ -18,6 +18,7 @@ Singleton {
     property string avatar: "smile"         // profile glyph
     property string lockWallpaper: ""       // lock screen picture ("" = Island's sky with blobs)
     property string todoLast: ""            // Todo card: the board opened last (~/Documents/Todo/<name>.md)
+    property var todoSeen: ({})             // Todo deck: per board path, items already revealed this round (TodoDeck)
     property var calcHistory: []            // phone calculator: [[sum, answer], …], newest first (max 30)
     property string phoneSpot: "Low"        // small upright phone height: Low (as designed) / Middle / High
     property bool phoneRemember: false      // Settings → Shell → Reopen "As I left it": a closed phone opens the way it was left
@@ -58,7 +59,7 @@ Singleton {
     property bool phoneLite: false          // phone light mode (side button ⚡): flat phone (no 3D tilt), fewer, shorter animations, lighter drawing
     property bool ready: false
 
-    readonly property var keys: ["notifications", "dock", "bar", "size", "barStyle", "barPos", "wallpaper", "wallDir", "displayName", "avatar", "phoneBg", "lockWallpaper", "wipeBg", "wipeIcon", "wipeStyle", "idleLock", "idleScreen", "idleSleep", "phoneLite", "lidClose", "h24", "location", "weatherAuto", "city", "autoTz", "dndGaming", "theme", "boxStyle", "themeHue", "dark", "appsDark", "gameMode", "calcHistory", "clipPins", "clipDays", "phoneSpot", "wipeAuto", "todoLast", "phoneRemember", "phoneWinLast", "phoneBigLast", "quickChips", "hotspotBand"]
+    readonly property var keys: ["notifications", "dock", "bar", "size", "barStyle", "barPos", "wallpaper", "wallDir", "displayName", "avatar", "phoneBg", "lockWallpaper", "wipeBg", "wipeIcon", "wipeStyle", "idleLock", "idleScreen", "idleSleep", "phoneLite", "lidClose", "h24", "location", "weatherAuto", "city", "autoTz", "dndGaming", "theme", "boxStyle", "themeHue", "dark", "appsDark", "gameMode", "calcHistory", "clipPins", "clipDays", "phoneSpot", "wipeAuto", "todoLast", "todoSeen", "phoneRemember", "phoneWinLast", "phoneBigLast", "quickChips", "hotspotBand"]
     readonly property string dir: Quickshell.env("HOME") + "/.local/state/island"
 
     function set(k, v) { p[k] = v; save() }

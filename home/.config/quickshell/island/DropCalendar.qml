@@ -10,6 +10,10 @@ DropCard {
     id: d
     property var svc
     readonly property var sch: svc.schedule
+    readonly property var fit: svc.fit                // green dot = food logged; open day → FitDay panel beside the card
+    Component.onCompleted: fit.start()
+    Component.onDestruction: fit.day = ""
+    onDayChanged: fit.day = day
     property int offset: 0                       // months from now
     property string day: ""                      // "2026-10-20" = day view
     property string zoom: "month"                // month · year (12 months) · years (12 years)
@@ -111,21 +115,25 @@ DropCard {
         Repeater {
             model: d.weeks * 7
             delegate: Item {
+                id: cell
                 required property int index
                 readonly property date dt: d.cell(index)
                 readonly property bool inMonth: dt.getMonth() === d.first.getMonth()
                 readonly property bool isToday: dt.toDateString() === d.today.toDateString()
                 readonly property bool weekend: dt.getDay() === 0 || dt.getDay() === 6
                 readonly property bool noted: !!d.sch.days[d.sch.key(dt)]
+                readonly property bool ate: d.fit.d.logged.includes(d.sch.key(dt))
                 width: (d.width - 32) / 7; height: 34
                 // every day of the month on a small tile; today pink with an outline (SekaiPop)
                 UiCandy { visible: parent.inMonth; anchors.centerIn: parent; width: parent.width - 5; height: 29; radius: 9
                     bw: parent.isToday ? 2.5 : 0; drop: parent.isToday ? 3 : 0; hi: 0; fill: parent.isToday ? Theme.gActive : Theme.sand
                     rotation: parent.isToday ? -3 : 0; pressable: true; onClicked: { d.day = d.sch.key(parent.dt); compose.hour = -1 } }
-                UiText { anchors.centerIn: parent; anchors.verticalCenterOffset: parent.noted ? -2 : 0; text: parent.dt.getDate(); px: 15; w: 700
+                UiText { anchors.centerIn: parent; anchors.verticalCenterOffset: parent.noted || parent.ate ? -2 : 0; text: parent.dt.getDate(); px: 15; w: 700
                     color: !parent.inMonth ? Theme.textSoft : parent.isToday ? Theme.textDeep : parent.weekend ? Theme.berry : Theme.text
                     opacity: parent.inMonth ? 1 : 0.45 }
-                Rectangle { visible: parent.noted; anchors.horizontalCenter: parent.horizontalCenter; y: 25; width: 5; height: 5; radius: 2.5; color: Theme.berry }
+                Row { anchors.horizontalCenter: parent.horizontalCenter; y: 25; spacing: 2
+                    Rectangle { visible: cell.noted; width: 5; height: 5; radius: 2.5; color: Theme.berry }
+                    Rectangle { visible: cell.ate; width: 5; height: 5; radius: 2.5; color: Theme.leafDeep } }
             }
         }
     }
@@ -254,5 +262,12 @@ DropCard {
                     UiText { anchors.centerIn: parent; text: compose.editId ? "Save" : "Add"; px: 13; w: 700; color: "#FFFFFF" } }
             }
         }
+    }
+
+    // ── the open day's fitness, beside the card (the date pill sits mid-bar, so there's room on the right) ──
+    FitDay {
+        visible: d.day !== ""
+        fit: d.fit
+        x: d.width + 10
     }
 }

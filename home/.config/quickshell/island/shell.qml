@@ -591,7 +591,7 @@ ShellRoot {
                             y: scr.barTop ? 2 : parent.height - height - 8
                             sourceComponent: scr.drop === "battery" ? cBattery : scr.drop === "weather" ? cWeather : scr.drop === "notifs" ? cNotifs
                                            : ["wifi", "bt", "sound"].includes(scr.drop) ? cPanel : scr.drop === "sys" ? cSys : scr.drop === "music" ? cMusic : scr.drop === "palette" ? cPalette
-                                           : scr.drop === "todo" ? cTodo : cCalendar
+                                           : scr.drop === "todo" ? cTodo : scr.drop === "fit" ? cFit : cCalendar
                             opacity: status === Loader.Ready ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 140 } }
                         }
@@ -612,6 +612,7 @@ ShellRoot {
                         Component { id: cMusic; DropMusic { svc: Services } }
                         Component { id: cPalette; PaletteCard { svc: Services } }
                         Component { id: cTodo; DropTodo { svc: Services } }
+                        Component { id: cFit; DropFit { svc: Services } }
                     }
                 }
 

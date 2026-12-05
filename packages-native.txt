@@ -1,5 +1,6 @@
 7zip
 accountsservice
+adw-gtk-theme
 alsa-firmware
 alsa-plugins
 alsa-utils
@@ -82,6 +83,7 @@ git
 github-cli
 gnome-keyring
 gnome-sound-recorder
+gnome-text-editor
 go
 grim
 grub
@@ -221,6 +223,7 @@ xdg-user-dirs
 xf86-video-amdgpu
 xfsprogs
 xl2tpd
+xorg-xhost
 xpadneo-dkms
 ydotool
 zip

@@ -504,7 +504,13 @@ Singleton {
     readonly property int _ix: battery.plugged ? 0 : 1
     // held off while a game is focused too: a controller isn't Wayland input (Hyprland never sees it) and Proton/SDL
     // games ask for "no screensaver" over D-Bus, which nobody serves here → the screens went off mid-game
-    readonly property bool _idleHold: keepAwake || dlPart.on || gaming
+    // … and while the controller is in use: focus can sit on another screen (game on HDMI, focus on the laptop) and the
+    // screens still went off. padwatch.py (only while a game is open) → held until 60 s after the last press / stick move
+    readonly property bool _idleHold: keepAwake || dlPart.on || gaming || padActive
+    property bool padActive: false
+    Process { running: s.gameOpen; command: ["python3", Quickshell.shellDir + "/tools/padwatch.py"]
+        stdout: SplitParser { onRead: () => { if (!s.padActive && !dlPart.on) s.screensOn(); s.padActive = true; padIdle.restart() } } }
+    Timer { id: padIdle; interval: 60000; onTriggered: s.padActive = false }
     function _mins(a) { return a && a.length > _ix ? Number(a[_ix]) || 0 : 0 }
     // the first key / mouse move after any of them turns the screens back on: Hyprland's own wake-on-input is off
     // (it would also light the laptop panel under a closed lid), so without this the screens stayed black
@@ -907,6 +913,9 @@ Singleton {
     // ── to-do boards (SvcTodo.qml): bar ✓ card + big window ──
     SvcTodo { id: todoPart; svc: s }
     property alias todo: todoPart
+    // ── fitness tracker (SvcFit.qml): bar dumbbell card, data = the `fit` CLI's CSVs ──
+    SvcFit { id: fitPart; svc: s }
+    property alias fit: fitPart
 
     // ── weather (SvcWeather.qml) ──
     SvcWeather { id: weatherPart; city: s.city }

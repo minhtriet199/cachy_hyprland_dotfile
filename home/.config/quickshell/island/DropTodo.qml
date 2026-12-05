@@ -1,23 +1,24 @@
 import QtQuick
 
 // To-do card (bar ✓): the board you had open last (a new blank one the first time). Header: board name (click to
-// rename), progress, ☰ all boards, ⤢ big window, pin (stays up over other windows; opening a file pins it until
+// rename), progress, 🂠 card deck (shuffle, deal 5 unfinished items, pick one: TodoDeck), ☰ all boards, ⤢ big window, pin (stays up over other windows; opening a file pins it until
 // that window closes). Boards list: name, last change, progress; + New; trash asks once more.
 DropCard {
     id: d
     property var svc
     readonly property var todo: svc.todo
     property bool listing: false
+    property bool deck: false                      // the card deck instead of the list
     property string sure: ""                       // board waiting for the second tap on its trash
     width: 380; headerH: 96
-    height: headerH + 8 + (listing ? Math.min(420, boardsCol.implicitHeight) : board.implicitHeight) + 16
+    height: headerH + 8 + (listing ? Math.min(420, boardsCol.implicitHeight) : deck ? deckL.height : board.implicitHeight) + 16
     Component.onCompleted: { todo.start(); board.focusField() }
     function ago(ms) { return svc.ago(ms) || Qt.formatDateTime(new Date(ms), "d MMM yyyy") }
 
     // ── header ──
     Item {
         x: 24; y: 18; width: d.width - 48 - btns.width - 8; height: 62
-        UiText { text: d.listing ? d.todo.boards.length + " boards" : d.todo.items.length ? d.todo.done + " / " + d.todo.items.length + " done" : "To-do"
+        UiText { text: d.listing ? d.todo.boards.length + " boards" : d.deck ? "Shuffle & pick" : d.todo.items.length ? d.todo.done + " / " + d.todo.items.length + " done" : "To-do"
             fam: "n"; px: 12; w: 900; track: 1; color: Theme.textDeep }
         // long names shrink to fit beside the buttons (16 px floor, clipped past that)
         TextMetrics { id: nameTm; text: d.listing ? "Boards" : d.todo.name || "…"; font.family: Theme.display; font.weight: 700; font.pixelSize: 30 }
@@ -35,7 +36,8 @@ DropCard {
         id: btns
         x: d.width - width - 24; y: 40; spacing: 6
         Repeater {
-            model: [["list", () => { d.listing = !d.listing; if (d.listing) d.todo.list() }, d.listing],
+            model: [["cards", () => { d.deck = !d.deck; d.listing = false }, d.deck],
+                    ["list", () => { d.listing = !d.listing; d.deck = false; if (d.listing) d.todo.list() }, d.listing],
                     ["full", () => d.todo.bigOpen = true, false],
                     ["pushpin", () => d.todo.pinned = !d.todo.pinned, d.todo.pinned]]
             delegate: UiCandy {
@@ -51,9 +53,17 @@ DropCard {
     // ── the board ──
     TodoBoard {
         id: board
-        visible: !d.listing
+        visible: !d.listing && !d.deck
         x: 14; y: d.headerH + 8; width: d.width - 28; listH: 360
         todo: d.todo
+    }
+
+    // ── card deck (built only while open) ──
+    Loader {
+        id: deckL
+        active: d.deck; visible: active
+        x: 14; y: d.headerH + 8; width: d.width - 28; height: item ? item.implicitHeight : 0
+        sourceComponent: TodoDeck { width: deckL.width; todo: d.todo; onClosed: d.deck = false }
     }
 
     // ── all boards ──
@@ -98,7 +108,7 @@ DropCard {
             }
             UiCandy {
                 width: boardsCol.width; height: 40; radius: 14; bw: 2.5; drop: 3; hi: 3; fill: Theme.gLeaf; pressable: true
-                onClicked: { d.todo.newBoard(); d.listing = false }
+                onClicked: { d.todo.newBoard(); d.listing = false; d.deck = false }
                 UiText { anchors.centerIn: parent; text: "+ New board"; px: 14; w: 700 }
             }
         }

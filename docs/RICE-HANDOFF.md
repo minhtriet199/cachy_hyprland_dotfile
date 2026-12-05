@@ -127,6 +127,7 @@ real settings are not touched.
 | Clipboard | pins in `Prefs.clipPins` + `~/.local/share/island/clip-pins/`; `tools/clip-prune.sh` deletes unpinned items older than `Prefs.clipDays`. Quick saves: Super+C → `tools/clip-hide.sh` (silent; presses copy in the app, restores the old clipboard — primary selection is off) → files in dot-folder `~/.local/share/island/.k` (not synced); Ctrl ×3 on the Super+V clipboard toggles screen `clipHidden`; copied back with `wl-copy --sensitive` so cliphist skips it. |
 | GRUB theme | Evangelion (Aleph1-9012, Apache-2.0) in `/usr/local/share/evangelion`, CLI `sudo eva` (set/list/status/rollback/uninstall). Active: Soryu 1440p, gfxmode 2560x1600 (block in /etc/default/grub). Copy in dotfiles `system/usr/local/share/evangelion`; install.sh re-applies it. |
 | To-do | Bar ✓ → `DropTodo.qml` (card) + `TodoBoard.qml` (shared board; big window "Island Todo" at k 1.6) + `SvcTodo.qml` (Services.todo). Boards = Markdown in `~/Documents/Todo/<name>.md` (`- [ ] text`, files as indented `- [name](<path>)`). Prefs.todoLast. Opening a file pins the card (drop window input mask = card only) until the window that opened closes (Hyprland openwindow/closewindow). Ctrl+click = `dolphin --select`. Video thumbs: ffmpegthumbnailer → ~/.cache/island/todo-thumbs. |
+| Fitness | Bar dumbbell (replaced the colour picker button; picker = Super+P / search) → `DropFit.qml` + `SvcFit.qml` (Services.fit, lazy) + `FitBar.qml`; calendar day view → `FitDay.qml` panel beside the card, green dots = days with food (`fit json DAY`). All maths in the `fit` CLI (`~/.local/bin/fit`, Python `match`): SvcFit watches `~/Documents/Fitness/data/log.jsonl` + `plan.json` and reads `fit json` once per change; writes = CLI. log.jsonl = append-only JSON lines, newest `mod` per id wins, `del` tombstones → phone/PC merge without duplicates. island-link-pc `fit.go` syncs it with the phone app (Fitness screen, `FitStore.kt`, `lib/fit.dart`): on connect + after each entry, PC changes pushed (3 s stat poll). **Coach** = `~/Documents/Fitness/coach.sh` → Claude chat; `~/Documents/Fitness/CLAUDE.md` = rules (log via `fit`, edit only plan.json); first message = `fit brief` (fixed size). Today rows edit in place (`fit edit`/`fit rm`), water −, name-only foods (`est`, "? kcal", coach fills), gym sessions (`fit gym`/`lift`/`cardio`, smart one-line field). Test in nested: `~/.local/share/island-test-kit/fit-patch.py <copy>/island <scratch dir>` (FIT_DIR + ttap hooks), never real data. |
 | Recovery | Settings 17 → `tools/snapshot.py` (list/create/restore/delete): tar.gz snapshots of Island, greeter sources, ~/.config/hypr, themes, prefs in `~/.local/state/island-snapshots` (not synced). Restore runs detached, saves an automatic "Before restoring…" snapshot first (newest 10 automatic kept), then `qs kill` → extract → `hyprctl reload` → start Island. |
 | Recovery tabs | Same page, tabs Desktop / CachyOS / Home. Desktop = the row above. CachyOS + Home = Snapper via `tools/snapper-if.src` → `/usr/local/bin/island-snapper` (one-time setup, sudoers NOPASSWD, every argument checked): list, add, delete; Home also has Every (Off/1h/6h/Day, timer drop-in `snapper-timeline.timer.d/island.conf`) and Keep (5/10/20 hourly+daily, no monthly/yearly). Restoring Snapper snapshots stays in Btrfs Assistant. |
 | Brightness per screen | `DropBattery.qml` (DDC or HDR nits) |
@@ -138,8 +139,9 @@ real settings are not touched.
 - Every bar dropdown is a `DropCard` with one header style (inset box in `Theme.gActive[0]`, halftone dots); content ≥ 22 px from the edge.
 - Dense, a bit cramped; small tilts `Theme.tilt(i)`; sticker shadows (`drop: 3`); dark ink tiles mixed with light; pills over the header edge.
 - Weather card: only condition, temp, high/low, place, humidity · wind · UV, 8-point hourly line.
+- Fitness card (2026-12-05): same rules — big stroke number in the header, tilted sticker (weight), dark pill + green button over the header edge, tilted chips for the top 3 foods, no extra header variant. Bars = sand track + ink border.
 - Palette button in the bar → `PaletteCard` (+ `ipc palette get|wallpaper|music|random|shuffle|apply|undo`).
-- Transition colour "Wallpaper": `SvcPalette` keeps `Prefs.wipeAuto` fresh (greeter needs `sudo …/island-greeter/install.sh` to follow).
+- Transition colour "Wallpaper": `SvcPalette` keeps `Prefs.wipeAuto` fresh (greeter needs `sudo …/island-greeter/install.sh autologin` to follow — always keep `autologin`).
 
 ### Lock / login (one `LockScreen.qml` for both, 2026-10-22)
 - Rest = lock wallpaper (or sky) + date + big sticker clock + "Press any key". Any key/click → `PhoneBody` slides up
@@ -158,7 +160,7 @@ real settings are not touched.
 ### Login screen (island-greeter, installed and working)
 - Code `~/.config/quickshell/island-greeter/` (README). Installed copy `/usr/local/share/island-greeter`, data `/var/lib/island-greeter`
   (kept fresh by user unit `island-greeter-sync.path`). Falls back to `agreety` if it dies.
-- After LockScreen.qml changes → `sudo …/island-greeter/install.sh`. **Run `check.sh` after `pacman -Syu` that updates
+- After LockScreen.qml changes → `sudo …/island-greeter/install.sh autologin` (**keep `autologin`**: without it the login switches to the plain greeter, the keyring stays locked; happened 2026-12-02). **Run `check.sh` after `pacman -Syu` that updates
   Hyprland/quickshell, before rebooting.** Undo: `sudo …/uninstall.sh`.
 
 ---

@@ -21,7 +21,7 @@ Item {
     function drop(which, pill) { openDropdown(which, pill.mapToItem(bar, pill.width / 2, 0).x) }
     height: 50
     // narrow screen (laptop: ~2120 design px, the monitor ~2360): no empty workspaces, short weather, no visualizer,
-    // no net speed, no colour picker (Super+P) — the same pills, just less in them
+    // no net speed — the same pills, just less in them
     readonly property bool compact: width < 2250
     // any wireless mouse that reports its battery (UPower, live, no polling) → the battery pill shows it instead of the watts
     readonly property var mouseBat: UPower.devices.values.find(d => d.type === UPowerDeviceType.Mouse && d.isPresent) ?? null
@@ -278,7 +278,7 @@ Item {
         }
         BarPill {
             fill: Theme.gLilac; padL: 6; padR: 6; gap: 6
-            BarToggle { visible: !bar.compact; name: "dropper"; on: false; onClicked: bar.svc.tool("picker") }   // colour picker
+            BarToggle { id: fitT; name: "dumbbell"; onClicked: bar.drop("fit", fitT) }   // fitness card (colour picker = Super+P / search)
             BarToggle {
                 name: "phone"; onClicked: bar.openPhone("settingsLink")   // Phone Link; green dot = phone connected
                 Rectangle { visible: bar.svc.link.online; x: parent.width - 11; y: 1; width: 9; height: 9; radius: 5

@@ -30,5 +30,5 @@ this login screen. After log out you always get this login screen. Back to login
 Manual test in a window: `./build.sh /tmp/g && ./island-greeter-sync` (with `ISLAND_GREETER_DATA=/tmp/gd`) then
 `ISLAND_GREETER_SHARE=/tmp/g ISLAND_GREETER_DATA=/tmp/gd Hyprland -c /tmp/g/greeter.lua` (nested).
 
-After changing LockScreen.qml or any copied Island file: run `sudo ./install.sh` again (the greeter uses its own copy).
+After changing LockScreen.qml or any copied Island file: run `sudo ./install.sh autologin` again (the greeter uses its own copy). **Keep `autologin`**: a plain `sudo ./install.sh` switches to the plain login screen, which does not unlock the keyring (happened 2026-12-02).
 Logs: `/var/lib/island-greeter/home/greeter.log`, qs log in the greeter's runtime dir (`/tmp/island-greeter-<uid>/island-greeter-qs.log` or `/run/user/<uid>/`).
