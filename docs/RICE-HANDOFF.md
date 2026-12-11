@@ -226,13 +226,15 @@ Add, tick or remove wishes THERE; this block is rewritten from it (`island/tools
     - [widget-sheet-examples.png](</home/gamer/Documents/Md_File/todo-refs/widget-sheet-examples.png>)
 - [ ] More themes (wait until I pick them): a theme sets UI style + widget style; Presets = saved layouts
 - [x] New lock / login flow
-- [ ] Making Phone app and for this system to connect them light weight when running in the background  connect phone notification to this system  connect let me control this system one the phone
+- [x] Making Phone app and for this system to connect them light weight when running in the background  connect phone notification to this system  connect let me control this system one the phone
 - [x] check update diskmap currently it kinda bad
 - [ ] Adding a website display image wallpaper
 - [ ] Check the git install  work for all system  and my fresh system
 - [x] Island task manager in the System card: top apps grouped (Helium = 1 row), icon, CPU %, RAM (PSS), End button; lazy, only polls while open; keep Open btop for full view; helper in C (7 ms/tick vs Python 32 ms, ~0.35% CPU at 2 s), install.sh compiles it
 - [x] Phone app link for Download mode: live download progress on my phone (like a progress notification); when a download finishes this PC pushes a notification to my phone; from the phone I can pick Shut down, start the game / program, or open the downloaded file
     - [ISLAND-LINK.md>) — planned in Island Link after phone notifications (step 3](</home/gamer/Documents/Md_File/ISLAND-LINK.md>) — planned in Island Link after phone notifications (step 3>)
+- [ ] Island Link: phone finds the PC on any network (phone asks "where is the PC?" on Wi-Fi join / Try again / app open, helper answers with a knock); needs phone on adb
+    - [ISLAND-LINK.md](</home/gamer/Documents/Md_File/ISLAND-LINK.md>)
 <!-- wishlist:end -->
 
 **Details** (reference notes for the wishes above):

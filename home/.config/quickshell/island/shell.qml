@@ -436,6 +436,7 @@ ShellRoot {
             locateL.active = false; shell.locateReq = { scr: scr, at: Qt.point(x - scr.x, y - scr.y) }; locateL.active = true }
         function power(): void { shell.powerRequest(shell.focusedName()) }
         function lock(): void { lockCtl.lockNow() }
+        function powersave(): void { Services.sleepNow("launcher") }   // lock + screens off + power saver, wakes on input
         function locktest(): void { lockCtl.lockTest() }
         function big(): void { Services.phoneBig = !Services.phoneBig }
         function rotate(): void { Services.rotatePhone() }       // turn the open phone upright ↔ sideways

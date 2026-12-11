@@ -23,21 +23,21 @@ Item {
         }
         Item { width: 1; height: 4 }
         // Windows-style timers
-        UiText { text: "SCREEN & HIBERNATE"; fam: "n"; px: 11; w: 900; track: 1.4; color: Theme.textSoft; height: 18 }
+        UiText { text: "SCREEN & POWER SAVE"; fam: "n"; px: 11; w: 900; track: 1.4; color: Theme.textSoft; height: 18 }
         PowerTimer { width: parent.width; key: "idleLock"; glyph: "lock"; title: "Lock after" }
         PowerTimer { width: parent.width; key: "idleScreen"; glyph: "monitor"; title: "Screen off after" }
-        PowerTimer { width: parent.width; key: "idleSleep"; glyph: "moon"; title: "Hibernate after" }
+        PowerTimer { width: parent.width; key: "idleSleep"; glyph: "moon"; title: "Power save after" }
         UiText { width: parent.width; wrapMode: Text.Wrap; fam: "n"; px: 10.5; w: 800; color: Theme.textSoft
             text: "Counts from your last mouse or key press. Videos and games that keep the screen awake pause it, and so does Keep awake." }
         Item { width: 1; height: 4 }
         UiText { text: "WHEN I CLOSE THE LID"; fam: "n"; px: 11; w: 900; track: 1.4; color: Theme.textSoft; height: 18 }
         PowerTimer { width: parent.width; key: "lidClose"; glyph: "desktop"; title: "Close the lid"
-            choices: [["sleep", "Hibernate"], ["screen", "Screen off"], ["lock", "Lock"], ["nothing", "Nothing"]] }
+            choices: [["sleep", "Power save"], ["screen", "Screen off"], ["lock", "Lock"], ["nothing", "Nothing"]] }
         UiText { width: parent.width; wrapMode: Text.Wrap; fam: "n"; px: 10.5; w: 800; color: Theme.textSoft
-            text: "Hibernate saves everything and powers off (no battery used); press the power button to come back. Screen off / Lock with another screen plugged in: the laptop's windows move to that screen and the laptop screen switches off until you open the lid. Unplugging while it's closed changes nothing." }
+            text: "Power save locks, turns the screens off and switches to the power saver profile; any key or opening the lid brings it back (hibernate is off: the RX 6700S can't do it). Screen off / Lock with another screen plugged in: the laptop's windows move to that screen and the laptop screen switches off until you open the lid. Unplugging while it's closed changes nothing." }
         Item { width: 1; height: 2 }
         UiRow {
-            width: parent.width; glyph: "moon"; title: "Keep awake"; sub: pp.svc.keepAwake ? "Screens stay on, no lock or hibernate" : "Timers above apply"
+            width: parent.width; glyph: "moon"; title: "Keep awake"; sub: pp.svc.keepAwake ? "Screens stay on, no lock or power save" : "Timers above apply"
             active: pp.svc.keepAwake; onClicked: pp.svc.toggle("awake")
             UiSwitch { on: pp.svc.keepAwake; onToggled: pp.svc.toggle("awake") }
         }

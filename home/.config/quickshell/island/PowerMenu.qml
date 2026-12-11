@@ -6,7 +6,7 @@ import QtQuick
 FocusScope {
     id: pm
     property var svc
-    property int sel: 3                 // Hibernate
+    property int sel: 3                 // Power save
     property string armed: ""               // action counting down
     property int secsLeft: 0                // seconds left (not "left": that name is taken by QML)
     signal closed()
@@ -19,7 +19,7 @@ FocusScope {
         { id: "lock",     label: "Lock",      glyph: "lock",       tint: Theme.gSea,   ok: svc.hasLocker, confirm: false, doing: "Locking" },
         { id: "download", label: svc.download.on ? "Stop download" : "Download", glyph: "download", tint: Theme.gOn, ok: true, confirm: false, doing: "" },   // Download mode
         { id: "logout",   label: "Log out",   glyph: "arrowRight", tint: Theme.gSun,   ok: true, confirm: true, doing: "Logging out" },
-        { id: "suspend",  label: "Hibernate", glyph: "moon",       tint: Theme.gLilac, ok: true, confirm: true, doing: "Hibernating" },
+        { id: "suspend",  label: "Power save", glyph: "moon",       tint: Theme.gLilac, ok: true, confirm: true, doing: "Power saving" },
         { id: "reboot",   label: "Reboot",    glyph: "reload",     tint: Theme.gLeaf,  ok: true, confirm: true, doing: "Rebooting" },
         { id: "shutdown", label: "Shut down", glyph: "power",      tint: Theme.gBerry, ok: true, confirm: true, doing: "Shutting down" }
     ]

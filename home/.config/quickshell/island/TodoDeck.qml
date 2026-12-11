@@ -11,11 +11,7 @@ Item {
     id: root
     property var todo
     readonly property var all: todo.items.map((x, i) => ({ text: x.text, i: i })).filter((x, k) => !todo.items[k].done && x.text)
-    // no repeats until everyone had a turn: a revealed item sits out until every unfinished item has been revealed once
-    // (shuffle bag, kept per board in Prefs.todoSeen); the deck then refills
-    readonly property var seen: (Prefs.todoSeen[todo.path] || []).filter(t => all.some(x => x.text === t))
-    readonly property var fresh: all.filter(x => !seen.includes(x.text))
-    readonly property var names: fresh.length ? fresh : all
+    readonly property var names: all
     readonly property int n: names.length
     property string phase: "idle"                  // idle · shuffle · deal · pick
     property var hand: []                          // dealt cards { text, i } (i = place in the board file)
@@ -52,9 +48,6 @@ Item {
     function choose(i) {
         if (picked >= 0) return
         picked = i; cheer = cheers[Math.floor(Math.random() * cheers.length)]; pickSeq.restart()
-        const s = seen.concat([hand[i].text]), m = Object.assign({}, Prefs.todoSeen);
-        m[todo.path] = s.length >= all.length ? [] : s;                 // the whole round done → next shuffle starts full
-        Prefs.set("todoSeen", m)
     }
     SequentialAnimation {
         id: pickSeq
@@ -203,7 +196,7 @@ Item {
             text: root.n < 1 ? "Nothing left — all done!"
                 : root.phase === "shuffle" ? "Shuffling…" : root.phase === "deal" ? "Dealing…"
                 : root.phase === "pick" ? (root.reveal ? root.cheer : root.picked >= 0 ? "Ooh…" : "Pick a card…")
-                : root.n + (root.n === 1 ? " card" : " cards") + " in the deck" + (root.seen.length ? " · " + root.seen.length + " sat out" : "")
+                : root.n + (root.n === 1 ? " card" : " cards") + " in the deck"
             fam: "n"; px: 13; w: 800; color: Theme.textSoft
         }
         Row {

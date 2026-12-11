@@ -66,7 +66,7 @@ Singleton {
         { title: "Start postgres", sub: "docker compose up -d", glyph: "database", tint: "#3E9A5D", keywords: "docker pg db postgres", cmd: ["sh", "-c", "cd ~/docker/postgres && docker compose up -d"] },
         { title: "System monitor", sub: "btop", glyph: "pulse", tint: "#2F9EAB", keywords: "btop task cpu ram", cmd: ["kitty", "btop"] },
         { title: "Lock screen", sub: "loginctl lock-session", glyph: "lock", tint: "#5E7A84", keywords: "lock", cmd: ["loginctl", "lock-session"] },
-        { title: "Hibernate", sub: "Save everything and power off · power button to come back", glyph: "moon", tint: "#A893EC", keywords: "hibernate sleep suspend", cmd: ["sh", Quickshell.shellDir + "/tools/sleep.sh"] },
+        { title: "Power save", sub: "Screens off + power saver · any key to come back", glyph: "moon", tint: "#A893EC", keywords: "power save hibernate sleep suspend", cmd: ["qs", "-c", "island", "ipc", "call", "island", "powersave"] },
         { title: "Reboot", sub: "Restart the computer", glyph: "reload", tint: "#EE7D9C", keywords: "restart reboot", cmd: ["systemctl", "reboot"] },
         { title: "Shut down", sub: "Turn the island off", glyph: "power", tint: "#E2607F", keywords: "poweroff shutdown off", cmd: ["systemctl", "poweroff"] }
     ]
@@ -519,11 +519,18 @@ Singleton {
     IdleTimer { minutes: s._idleHold ? 0 : s._mins(Prefs.idleScreen); onBack: { s.powerLog("input → screens on"); s.screensOn() }
         onIdle: { s.powerLog("idle → screens off"); s.run(["sh", Quickshell.shellDir + "/tools/screen-off.sh"]) } }
     IdleTimer { minutes: s._idleHold ? 0 : s._mins(Prefs.idleSleep); onIdle: s.sleepNow("idle"); onBack: s.screensOn() }
-    // "Hibernate" (Prefs keys still say sleep) = hibernate, or screens off if it isn't set up (tools/sleep.sh) — never suspend: this laptop can't wake from it
-    function sleepNow(why) { if (download.on) download.stop(); powerLog(why + " → hibernate"); lockRequested(); run(["sh", Quickshell.shellDir + "/tools/sleep.sh"]) }
+    // "Power save" (Prefs keys still say sleep) = lock + screens off + power-saver profile (tools/sleep.sh). Never suspend
+    // (this laptop can't wake from it) or hibernate (the RX 6700S fails to freeze and can die: black screen, 2026-12-11)
+    function sleepNow(why) { if (download.on) download.stop(); powerLog(why + " → power save"); lockRequested(); _resting = true; run(["sh", _sleepSh]) }
+    // Hyprland's wake-on-input is off, and the timers above only wake after they went idle: power save from the power
+    // menu / launcher would stay black until a timer ran out. This one goes idle 3 s after the last input, the next input wakes.
+    property bool _resting: false
+    IdleTimer { minutes: s._resting ? 0.05 : 0; respectInhibitors: false; onBack: { s._resting = false; s.powerLog("input → screens on"); s.screensOn() } }
+    readonly property string _sleepSh: Quickshell.shellDir + "/tools/sleep.sh"
     // timeline of idle / lid / sleep events: ~/.local/state/island/power.log (to check what happened while you were away)
     function powerLog(msg) { run(["sh", "-c", "echo \"$(date '+%F %T') $1\" >> \"$HOME/.local/state/island/power.log\"", "log", msg]) }
     function screensOn() {
+        run(["sh", _sleepSh, "wake"]);              // power save on → the old power profile back (no-op otherwise)
         for (const m of Hyprland.monitors.values)
             if (!(lidClosed && m.name.startsWith("eDP"))) run(["hyprctl", "dispatch", "hl.dsp.dpms({ action = \"on\", monitor = \"" + m.name + "\" })"])
     }
@@ -541,14 +548,14 @@ Singleton {
     Process { running: true; command: ["sh", "-c", "cat /proc/acpi/button/lid/*/state 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: { s.lidClosed = this.text.includes("closed"); if (!s.lidClosed) s.run(["python3", s._lidMove, "fix"]) } } }
     // Close the lid → its setting for plugged in / battery, taken at that moment (unplugging later changes nothing):
-    //   Hibernate: hibernates (Download mode stops) · Nothing: nothing ·
+    //   Power save: lock, screens off, power-saver profile (Download mode stops) · Nothing: nothing ·
     //   Screen off / Lock with another screen: the laptop's windows move to new workspaces there (focus stays where it is)
     //   and the laptop screen is switched off as a monitor — live only, never saved (tools/lid-move.py) ·
     //   Screen off / Lock without one: just the laptop screen off.
     // Open the lid → the laptop screen comes back, empty (nothing moves back).
     function lid(closed) {
         lidClosed = closed; powerLog(closed ? "lid closed" : "lid opened");
-        if (!closed) { laptopAway = false; run(["python3", _lidMove, "fix"]); _laptopDpms(true); return }
+        if (!closed) { laptopAway = false; run(["python3", _lidMove, "fix"]); _laptopDpms(true); run(["sh", _sleepSh, "wake"]); return }
         const a = (Prefs.lidClose || [])[_ix] || "sleep";
         if (a === "sleep") { sleepNow("lid"); return }
         if (a === "nothing") return;
