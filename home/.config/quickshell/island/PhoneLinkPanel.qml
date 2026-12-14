@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 // Phone Link page: the paired phone, its pairing QR, its screen in a window here, and whether it may open a
 // Terminal here. The link itself is
@@ -33,6 +34,21 @@ Column {
                 onClicked: { if (pl.sure !== modelData.id) { pl.sure = modelData.id; sureT.restart() } else { pl.sure = ""; pl.lk.forget(modelData.id) } }
                 UiText { id: fT; anchors.centerIn: parent; text: pl.sure === modelData.id ? "Sure?" : "Forget"; px: 12; w: 700; color: pl.sure === modelData.id ? "#FFFFFF" : Theme.text } }
         }
+    }
+
+    UiRow {
+        visible: pl.lk.up && pl.lk.online
+        width: parent.width; height: 52; glyph: "bell"; title: pl.lk.ringing ? "Ringing…" : "Find my phone"; active: pl.lk.ringing; pressable: true
+        sub: pl.lk.ringing ? "Click when you've found it" : pl.lk.ringError !== "" ? "⚠ " + pl.lk.ringError : "It rings for a minute, even on silent"
+        onClicked: pl.lk.ring(!pl.lk.ringing)
+    }
+
+    // a file picker opens, the phone saves them in Download/Island Link (island-link-pc send.go; bubbles say how it went)
+    UiRow {
+        visible: pl.lk.up && pl.lk.state.phones.some(p => p.connected)
+        width: parent.width; height: 52; glyph: "phone"; title: "Send files to phone"; pressable: true
+        sub: "Pick files here, they land in its Downloads"
+        onClicked: { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/island-link-pc", "send"]); pl.svc.appOpened() }
     }
 
     // pairing

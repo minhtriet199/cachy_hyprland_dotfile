@@ -19,6 +19,8 @@ Scope {
     property int qrStamp: 0                    // a new picture at the same path: reload it
 
     function send(line) { if (sock.connected) { sock.write(line + "\n"); sock.flush() } }
+    function hello() { send("subscribe"); send("dl " + dlState) }
+    Component.onCompleted: hello()             // the helper was already up: connected before onConnectedChanged listened
     function pair() { qrError = ""; send("pair") }
     function forget(id) { send("forget " + id) }
     function setTerminal(on) { send("terminal " + (on ? 1 : 0)) }
@@ -26,12 +28,18 @@ Scope {
     // the phone's screen in a window here: island-link-pc asks the phone (a tap + "Start now" there) and opens it
     property string screenError: ""
     function showScreen() { screenError = ""; send("screen") }
+    // find my phone: it rings even on silent, and says itself when it starts and stops (island-link-pc ring.go)
+    readonly property bool ringing: state.phones.some(p => p.ringing === true)
+    property string ringError: ""
+    function ring(on) { ringError = ""; send("ring " + (on ? 1 : 0)); if (on) ringT.restart(); else ringT.stop() }
+    onRingingChanged: if (ringing) { ringT.stop(); ringError = "" }
+    Timer { id: ringT; interval: 5000; onTriggered: lk.ringError = "No answer. Update the phone app?" }
 
     Socket {
         id: sock
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/island-link/ctl.sock"
         connected: true
-        onConnectedChanged: if (connected) { lk.send("subscribe"); lk.send("dl " + lk.dlState) } else lk.state = ({ phones: [], terminal: false, termOpen: false, pairing: false })
+        onConnectedChanged: if (connected) lk.hello(); else lk.state = ({ phones: [], terminal: false, termOpen: false, pairing: false })
         parser: SplitParser { onRead: line => {
             let v; try { v = JSON.parse(line) } catch (e) { return }
             if (v.ev === "state") lk.state = v;
