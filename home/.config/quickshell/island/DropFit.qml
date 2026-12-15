@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 // Fitness card (bar dumbbell), the same three tabs as the phone app. Header: kcal left (big), weight sticker, "Coach" =
 // a new Claude chat in kitty with FITNESS-GUIDE.md + today pasted in.
@@ -10,9 +11,7 @@ DropCard {
     property var svc
     readonly property var fit: svc.fit
     readonly property var s: svc.fit.d               // today, plan, week, habits (fit json)
-    property bool adding: false
     property string tab: "food"                    // food · gym · week
-    property string editing: ""                    // id of the Today row being edited
     width: 380; headerH: 124
     height: headerH + 10 + body.implicitHeight + 16
     Component.onCompleted: fit.start()
@@ -60,149 +59,25 @@ DropCard {
                     id: tb
                     required property var modelData
                     readonly property bool on: d.tab === modelData[0]
-                    width: (body.width - 12) / 3; height: 32; radius: 11; bw: 2; drop: on ? 0 : 2; hi: 0; fill: on ? Theme.inkPhone : Theme.paper; pressable: true
+                    width: (body.width - 12 - 40) / 3; height: 32; radius: 11; bw: 2; drop: on ? 0 : 2; hi: 0; fill: on ? Theme.inkPhone : Theme.paper; pressable: true
                     onClicked: d.tab = modelData[0]
                     UiText { anchors.centerIn: parent; text: tb.modelData[1]; px: 14; w: 700; color: tb.on ? "#FFFFFF" : Theme.text }
                 }
+            }
+            // pin: this tab (Food or Gym) as a card on the desktop, and off again (DeskWidget)
+            UiCandy {
+                readonly property bool pinned: !!Prefs.desk[d.tab]
+                opacity: d.tab === "week" ? 0.35 : 1; width: 34; height: 32; radius: 11; bw: 2; drop: pinned ? 0 : 2; hi: 0
+                fill: pinned ? Theme.gSun : Theme.paper; pressable: d.tab !== "week"; rotation: Theme.tilt(7)
+                onClicked: { const o = Object.assign({}, Prefs.desk); if (pinned) delete o[d.tab]; else o[d.tab] = { screen: d.QsWindow.window.screen.name }; Prefs.set("desk", o) }
+                Glyph { anchors.centerIn: parent; name: "pin"; size: 14; stroke: 2.6 }
             }
         }
         Loader { width: parent.width; sourceComponent: ({ food: cFood, gym: cGym, week: cWeek })[d.tab] }
     }
 
     // ── Food ──
-    Component { id: cFood; Column {
-        spacing: 12
-        FitBar { label: "CALORIES"; value: d.s.kcal; goal: d.s.plan.kcal; unit: ""; tint: Theme.sun }
-        FitBar { label: "PROTEIN"; value: d.s.prot; goal: d.s.plan.protein; unit: " g"; tint: Theme.leaf; overOk: true }
-        // water: + = 250 ml, − = take the last one back
-        Row {
-            width: parent.width; spacing: 6
-            FitBar { width: parent.width - 2 * 32 - 12; label: "WATER"; value: d.s.water; goal: d.s.plan.waterMl; unit: " ml"; tint: Theme.sea; overOk: true }
-            Repeater {
-                model: [["−", false], ["+", true]]
-                delegate: UiCandy {
-                    required property var modelData
-                    required property int index
-                    y: 6; width: 32; height: 26; radius: 9; bw: 2; drop: 2; hi: 0; fill: index ? Theme.gSea : Theme.paper; pressable: true; rotation: Theme.tilt(5 + index)
-                    onClicked: d.fit.water(modelData[1])
-                    UiText { anchors.centerIn: parent; text: modelData[0]; px: 16; w: 700 }
-                }
-            }
-        }
-
-        FitBar { visible: d.s.steps > 0; label: "STEPS"; value: d.s.steps; goal: d.s.plan.steps || 8000; unit: ""; tint: Theme.lilac; overOk: true }
-
-        // ── tap to log ──
-        Column {
-            width: parent.width; spacing: 6
-            FitField { id: find; width: parent.width; hint: "Search your " + d.s.presets.length + " foods · Enter logs the first"
-                onAccepted: t => { if (t.trim() && found.length) d.fit.eat(found[0].name) }
-                readonly property string q: input.text.trim().toLowerCase().replace(/\s+/g, "-")
-                readonly property var found: q ? d.s.presets.filter(f => f.name.includes(q)).slice(0, 8) : [] }
-            Flow {
-                width: parent.width; spacing: 6
-                Repeater {
-                    model: find.q ? find.found : d.s.presets.slice(0, 8)
-                    delegate: UiCandy {
-                        required property var modelData
-                        required property int index
-                        width: chip.implicitWidth + 18; height: 30; radius: 10; bw: 2; drop: 2; hi: 0; pressable: true
-                        fill: index < 3 ? Theme.gLilac : Theme.paper; rotation: index < 3 ? Theme.tilt(index) : 0
-                        onClicked: d.fit.eat(modelData.name)
-                        Row { id: chip; anchors.centerIn: parent; spacing: 5
-                            UiText { text: modelData.name; px: 13; w: 700; width: Math.min(implicitWidth, 250) }
-                            UiText { text: modelData.kcal; fam: "n"; px: 10; w: 900; color: Theme.textSoft; anchors.verticalCenter: parent.verticalCenter } }
-                    }
-                }
-                UiCandy {
-                    width: 62; height: 30; radius: 10; bw: 2; drop: d.adding ? 0 : 2; hi: 0; pressable: true
-                    fill: d.adding ? Theme.inkPhone : Theme.gLeaf
-                    onClicked: { d.adding = !d.adding; if (d.adding) nName.input.forceActiveFocus() }
-                    UiText { anchors.centerIn: parent; text: d.adding ? "Close" : "+ New"; px: 13; w: 700; color: d.adding ? "#FFFFFF" : Theme.text }
-                }
-            }
-            // new food: name · kcal · protein, Enter in any box (or ✓) logs + saves it
-            Row {
-                visible: d.adding; spacing: 6
-                function save() {
-                    if (!nName.input.text.trim()) return
-                    // no kcal = name only: the coach fills it in
-                    if (nKcal.input.text) d.fit.eat(nName.input.text, nKcal.input.text, nProt.input.text || "0"); else d.fit.eat(nName.input.text)
-                    nName.input.text = nKcal.input.text = nProt.input.text = ""; d.adding = false
-                }
-                FitField { id: nName; width: body.width - 2 * 66 - 40 - 18; hint: "Food (kcal optional)"; onAccepted: parent.save() }
-                FitField { id: nKcal; width: 66; hint: "kcal"; onAccepted: parent.save(); validator: IntValidator { bottom: 0; top: 5000 } }
-                FitField { id: nProt; width: 66; hint: "prot g"; onAccepted: parent.save(); validator: IntValidator { bottom: 0; top: 500 } }
-                UiCandy { width: 40; height: 34; radius: 11; bw: 2.5; drop: 2; hi: 0; fill: Theme.gGo; pressable: true; onClicked: parent.save()
-                    Glyph { anchors.centerIn: parent; name: "check"; size: 16; stroke: 3 } }
-            }
-        }
-
-        // ── today ──
-        Column {
-            width: parent.width; spacing: 4
-            Item { width: parent.width; height: 26
-                UiText { anchors.verticalCenter: parent.verticalCenter; text: "TODAY · " + d.s.today.length + " ITEMS" + (d.s.waiting ? " · " + d.s.waiting + " FOR COACH" : ""); fam: "n"; px: 11; w: 900; track: 1; color: Theme.textMuted }
-                UiCandy { visible: d.s.today.length > 0; anchors.right: parent.right; width: 66; height: 26; radius: 9; bw: 2; drop: 2; hi: 0; fill: Theme.paper; pressable: true
-                    onClicked: d.fit.undo()
-                    Row { anchors.centerIn: parent; spacing: 4
-                        Glyph { anchors.verticalCenter: parent.verticalCenter; name: "undo"; size: 12; stroke: 2.6 }
-                        UiText { text: "Undo"; px: 12; w: 700 } } } }
-            Flickable {
-                width: parent.width; height: Math.min(150, list.implicitHeight); contentHeight: list.implicitHeight
-                clip: true; boundsBehavior: Flickable.StopAtBounds
-                contentY: Math.max(0, contentHeight - height)          // newest at the bottom, in view
-                Column {
-                    id: list
-                    width: parent.width; spacing: 3
-                    UiText { visible: !d.s.today.length; text: "Nothing yet. Tap a food above. Click a row to edit it."; fam: "n"; px: 12; w: 800; color: Theme.textSoft }
-                    Repeater {
-                        model: d.s.today
-                        // click a row = edit it in place (time · name · kcal · g), ✓ saves, trash deletes
-                        delegate: Item {
-                            id: row
-                            required property var modelData
-                            required property int index
-                            readonly property bool open: d.editing === modelData.id
-                            width: list.width; height: open ? 38 : 26
-                            function save() {
-                                const t = eTime.input.text.trim(), c = {}
-                                if (/^\d{1,2}:\d{2}$/.test(t)) c.time = t.padStart(5, "0")
-                                if (eName.input.text.trim()) c.name = eName.input.text.trim()
-                                if (eKcal.input.text !== "") c.kcal = eKcal.input.text
-                                if (eProt.input.text !== "") c.prot = eProt.input.text
-                                d.fit.edit(modelData.id, c); d.editing = ""
-                            }
-                            Rectangle {
-                                visible: !row.open; anchors.fill: parent; radius: 8; color: rowMa.containsMouse ? Theme.sand : row.index % 2 ? "transparent" : Theme.cream
-                                UiText { x: 8; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.time; fam: "n"; px: 11; w: 900; color: Theme.textSoft }
-                                UiText { x: 56; width: parent.width - 56 - 120; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.name; px: 13; w: 600 }
-                                UiText { anchors.right: parent.right; anchors.rightMargin: 62; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.est ? "? kcal" : Math.round(row.modelData.kcal) + " kcal"; fam: "n"; px: 11; w: 900; color: row.modelData.est ? Theme.berry : Theme.text }
-                                UiText { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.est ? "? g" : Math.round(row.modelData.prot) + " g"; fam: "n"; px: 11; w: 900; color: row.modelData.est ? Theme.berry : Theme.leafDeep }
-                                MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: d.editing = row.modelData.id }
-                            }
-                            Row {
-                                visible: row.open; spacing: 4; y: 2
-                                onVisibleChanged: if (visible) {
-                                    eTime.input.text = row.modelData.time; eName.input.text = row.modelData.name
-                                    eKcal.input.text = Math.round(row.modelData.kcal); eProt.input.text = Math.round(row.modelData.prot); eName.input.forceActiveFocus()
-                                }
-                                FitField { id: eTime; width: 52; hint: "time"; onAccepted: row.save() }
-                                FitField { id: eName; width: list.width - 52 - 52 - 44 - 2 * 30 - 5 * 4; hint: "food"; onAccepted: row.save() }
-                                FitField { id: eKcal; width: 52; hint: "kcal"; onAccepted: row.save(); validator: IntValidator { bottom: 0; top: 5000 } }
-                                FitField { id: eProt; width: 44; hint: "g"; onAccepted: row.save(); validator: IntValidator { bottom: 0; top: 500 } }
-                                UiCandy { width: 30; height: 34; radius: 10; bw: 2; drop: 2; hi: 0; fill: Theme.gGo; pressable: true; onClicked: row.save()
-                                    Glyph { anchors.centerIn: parent; name: "check"; size: 14; stroke: 3 } }
-                                UiCandy { width: 30; height: 34; radius: 10; bw: 2; drop: 2; hi: 0; fill: Theme.pinkSoft; pressable: true
-                                    onClicked: { d.fit.remove(row.modelData.id); d.editing = "" }
-                                    Glyph { anchors.centerIn: parent; name: "trash"; size: 13; stroke: 2.6 } }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    } }
+    Component { id: cFood; FitFood { s: d.s; fit: d.fit } }
 
     // ── Gym ──
     Component { id: cGym; FitGym { plan: d.s.gymPlan; fit: d.fit; notes: d.s.gym } }

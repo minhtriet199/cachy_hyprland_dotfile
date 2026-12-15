@@ -497,6 +497,20 @@ ShellRoot {
                     Wallpaper { anchors.fill: parent; path: Services.wallPreview && Services.wallPreviewFor === "Desktop" ? Services.wallPreview : Prefs.wallpaper }
                 }
 
+                // ── desktop widgets (fitness card → pin): Food and Gym, on the screen they were put on (else the first) ──
+                component DeskSpot: LazyLoader {
+                    required property string key
+                    required property var on                   // this screen
+                    readonly property var at: Prefs.desk[key]
+                    active: !!at && (at.screen === on.name || (on === Quickshell.screens[0] && !Quickshell.screens.some(x => x.name === at.screen)))
+                }
+                DeskSpot { key: "food"; on: scr.modelData
+                    DeskWidget { screen: scr.modelData; sc: scr.sc; key: "food"; title: "Food"; accent: Theme.sun
+                        FitFood { width: parent.width; s: Services.fit.d; fit: Services.fit; compact: true; Component.onCompleted: Services.fit.start() } } }
+                DeskSpot { key: "gym"; on: scr.modelData
+                    DeskWidget { screen: scr.modelData; sc: scr.sc; key: "gym"; title: "Gym"; accent: Theme.leaf
+                        FitGym { width: parent.width; plan: Services.fit.d.gymPlan; fit: Services.fit; compact: true; Component.onCompleted: Services.fit.start() } } }
+
                 // ── lock screen preview (wallpaper picker → Lockscreen → 👁): the real lock screen's look with the picked
                 //    wallpaper, nothing locked (a stand-in controller); a click / Esc goes back. Only built while previewing.
                 //    Under the overlay phone (it steps into the corner, keep flipping pictures); a window phone can't be above it. ──
