@@ -5,13 +5,17 @@ import QtQuick
 // Scroll or ‹ › to change month. Click the title to zoom out: month → the year's 12 months → 12 years; click a tile to go back in.
 // Click a day → its hours: click an hour to write a note (text + a picture from the clipboard or a file),
 // click a note to change it.
+// To-dos, boards and notes with a time are there too (lilac, SvcPlans.qml): click one to open it.
 // At that time you get a bubble that stays until clicked (Services.schedule / SvcSchedule.qml).
 DropCard {
     id: d
     property var svc
     readonly property var sch: svc.schedule
+    readonly property var plans: svc.plans            // times on to-dos, boards and notes; click one = open it
+    signal openPlan(var plan)
     readonly property var fit: svc.fit                // green dot = food logged; open day → FitDay panel beside the card
     Component.onCompleted: fit.start()
+    Timer { running: true; interval: 1; onTriggered: d.plans.look() }   // files changed by hand
     Component.onDestruction: fit.day = ""
     onDayChanged: fit.day = day
     property int offset: 0                       // months from now
@@ -90,7 +94,7 @@ DropCard {
                 readonly property string pre: yrs ? String(d.yearsFrom + index) : d.year + "-" + d.two(index + 1)
                 readonly property bool isNow: yrs ? d.yearsFrom + index === d.today.getFullYear()
                                                   : d.year === d.today.getFullYear() && index === d.today.getMonth()
-                readonly property bool noted: d.sch.notes.some(n => n.date.startsWith(pre))
+                readonly property bool noted: d.sch.notes.some(n => n.date.startsWith(pre)) || d.plans.list.some(x => x.at.startsWith(pre))
                 width: (d.width - 32 - 12) / 3; height: 48; radius: 12
                 bw: isNow ? 2.5 : 0; drop: isNow ? 3 : 0; hi: 0; fill: isNow ? Theme.gActive : Theme.sand
                 rotation: isNow ? -2 : 0; pressable: true
@@ -121,7 +125,7 @@ DropCard {
                 readonly property bool inMonth: dt.getMonth() === d.first.getMonth()
                 readonly property bool isToday: dt.toDateString() === d.today.toDateString()
                 readonly property bool weekend: dt.getDay() === 0 || dt.getDay() === 6
-                readonly property bool noted: !!d.sch.days[d.sch.key(dt)]
+                readonly property bool noted: !!d.sch.days[d.sch.key(dt)] || inMonth && d.plans.noted(d.sch.key(dt))
                 readonly property bool ate: d.fit.d.logged.includes(d.sch.key(dt))
                 width: (d.width - 32) / 7; height: 34
                 // every day of the month on a small tile; today pink with an outline (SekaiPop)
@@ -157,15 +161,23 @@ DropCard {
                     id: hr
                     required property int index
                     readonly property var list: d.sch.onDay(d.day).filter(n => n.hour === index)
+                    readonly property var planned: d.day ? d.plans.onDay(d.day).filter(x => x.hour === index) : []
                     readonly property bool now: d.day === d.sch.key(d.today) && d.today.getHours() === index
                     width: hourCol.width; height: Math.max(40, noteCol.implicitHeight + 12); radius: 12
                     bw: compose.hour === index || now ? 2.5 : 0; drop: 0; hi: 0
-                    fill: compose.hour === index ? Theme.gSun : now ? Theme.gActive : list.length ? Theme.cream : Theme.sand
+                    fill: compose.hour === index ? Theme.gSun : now ? Theme.gActive : list.length || planned.length ? Theme.cream : Theme.sand
                     pressable: true; onClicked: compose.open(index, null)
-                    UiText { x: 10; y: 11; text: d.two(hr.index) + ":00"; px: 14; w: 700; color: hr.list.length || hr.now ? Theme.textDeep : Theme.textSoft }
+                    UiText { x: 10; y: 11; text: d.two(hr.index) + ":00"; px: 14; w: 700; color: hr.list.length || hr.planned.length || hr.now ? Theme.textDeep : Theme.textSoft }
                     Column {
                         id: noteCol
                         x: 66; y: 6; width: parent.width - 74; spacing: 4
+                        Repeater {
+                            model: hr.planned
+                            delegate: UiCandy { id: pr; required property var modelData
+                                width: noteCol.width; height: pn.implicitHeight + 10; radius: 9; bw: 2; drop: 2; hi: 0; fill: Theme.gLilac; pressable: true; onClicked: d.openPlan(modelData)
+                                Glyph { x: 8; y: 8; name: pr.modelData.note ? "pencil" : "check"; size: 12; stroke: 2.8; color: Theme.textDeep }
+                                UiText { id: pn; x: 26; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 8; fam: "n"; px: 12; w: 800; wrapMode: Text.Wrap; maximumLineCount: 3; color: Theme.textDeep
+                                    text: (pr.modelData.min ? ":" + d.two(pr.modelData.min) + "  " : "") + pr.modelData.title + (pr.modelData.item ? "  · " + pr.modelData.where : "") } } }
                         Repeater {
                             model: hr.list
                             delegate: UiCandy {

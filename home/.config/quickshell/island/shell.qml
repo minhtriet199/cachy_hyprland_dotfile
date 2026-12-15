@@ -605,7 +605,8 @@ ShellRoot {
                             }
                         }
                         Component { id: cBattery; DropBattery { svc: Services; onSettings: { scr.drop = ""; shell.phoneRequest(scr.name, "settingsPower") } } }
-                        Component { id: cCalendar; DropCalendar { svc: Services; onSettings: { scr.drop = ""; shell.phoneRequest(scr.name, "settingsTimeLang") } } }
+                        Component { id: cCalendar; DropCalendar { svc: Services; onSettings: { scr.drop = ""; shell.phoneRequest(scr.name, "settingsTimeLang") }
+                            onOpenPlan: x => { if (x.note) Services.notes.wantId = x.note; else { Services.todo.start(); Services.todo.open(x.path) } scr.drop = "todo" } } }
                         Component { id: cWeather; DropWeather { svc: Services } }
                         Component { id: cNotifs; DropNotifs { svc: Services } }
                         Component { id: cPanel; DropPanel { svc: Services; kind: scr.drop } }

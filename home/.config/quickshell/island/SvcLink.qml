@@ -48,6 +48,7 @@ Scope {
                 else lk.qrError = v.error || "Install qrencode to show the code";
             }
             else if (v.ev === "do") lk.run(v.what);
+            else if (v.ev === "notes") { svc.notes.phoneChanged(); svc.plans.look(); if (svc.todo.started) svc.todo.list() }   // the phone changed a note or board
             else if (v.ev === "error") lk.screenError = v.error || "";
         } }
     }

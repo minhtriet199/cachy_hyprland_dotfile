@@ -2,9 +2,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "When.js" as W
 
 // Part of Services: to-do boards (bar ✓ card, big window). One Markdown file per board in ~/Documents/Todo:
-//   - [ ] text               an item ("- [x]" = done)
+//   - [ ] text               an item ("- [x]" = done), maybe with a time at its end: ⏰ 2026-12-15 09:00 🔁 week (When.js, SvcPlans)
+//   ⏰ …                     alone under the title: the whole board's time
 //       - [name](<path>)     a file under it (pictures / videos show as thumbnails, other files as links)
 // Opening a file pins the card on top; when the window that opened for it closes, the card unpins.
 // Loads on the first open of the card (Prefs.todoLast, else a new blank board). A new board is only a draft
@@ -15,7 +17,8 @@ Scope {
     readonly property string dir: Quickshell.env("HOME") + "/Documents/Todo"
     property string path: ""                        // the open board
     readonly property string name: path ? path.split("/").pop().replace(/\.md$/, "") : ""
-    property var items: []                          // { text, done, files: [path] }
+    property var items: []                          // { text, done, files: [path], at, every }
+    property var when: ({ at: "", every: "" })     // the board's own time
     readonly property int done: items.filter(i => i.done).length
     property var boards: []                         // { path, name, time (ms), done, total }, newest first
     property bool pinned: false                     // card stays up over other windows (clicks go through around it)
@@ -34,25 +37,34 @@ Scope {
 
     // ── board file ⇄ items ──
     function parse(txt) {
-        const out = [];
+        const out = []; let top = null;
         for (const l of txt.split("\n")) {
+            if (!out.length && !top) top = W.head(l);
             let m = /^- \[([ xX])\] ?(.*)$/.exec(l);
-            if (m) { out.push({ text: m[2], done: m[1] !== " ", files: [] }); continue }
+            if (m) { out.push(Object.assign(W.split(m[2]), { done: m[1] !== " ", files: [] })); continue }
             m = /^\s+- \[.*?\]\(<?(.*?)>?\)\s*$/.exec(l);
             if (m && out.length) out[out.length - 1].files.push(m[1]);
         }
+        when = top || { at: "", every: "" };
         return out;
     }
     function render() {
-        return "# " + name + "\n\n" + items.map(i => "- [" + (i.done ? "x" : " ") + "] " + i.text.replace(/\n/g, " ")
+        return "# " + name + "\n\n" + (when.at ? W.mark(when.at, when.every) + "\n\n" : "") + items.map(i => "- [" + (i.done ? "x" : " ") + "] " + i.text.replace(/\n/g, " ") + (i.at ? " " + W.mark(i.at, i.every) : "")
             + i.files.map(f => "\n    - [" + f.split("/").pop() + "](<" + f + ">)").join("")).join("\n") + "\n";
     }
     function setItems(v) {
         items = v; if (!path || (draft && !v.length)) return
         draft = false; file.setText(render()); listSoon.restart()
     }
-    function add(txt, files) { if (!txt.trim() && !files.length) return; setItems(items.concat([{ text: txt.trim(), done: false, files: files }])) }
-    function toggle(i) { setItems(items.map((x, k) => k === i ? Object.assign({}, x, { done: !x.done }) : x)) }
+    function add(txt, files, at, every) { if (!txt.trim() && !files.length) return; setItems(items.concat([{ text: txt.trim(), done: false, files: files, at: at || "", every: every || "" }])) }
+    // one that repeats isn't done, it moves on to its next time
+    function toggle(i) {
+        const x = items[i], d = x && !x.done && x.every ? W.date(x.at) : null, now = new Date();
+        const what = d ? { at: W.code(W.next(x.at, x.every, d > now ? d : now)) } : { done: !x.done };
+        setItems(items.map((y, k) => k === i ? Object.assign({}, y, what) : y))
+    }
+    function time(i, at, every) { setItems(items.map((x, k) => k === i ? Object.assign({}, x, { at: at, every: every }) : x)) }
+    function boardTime(at, every) { when = { at: at, every: every }; setItems(items) }
     function edit(i, txt) { setItems(items.map((x, k) => k === i ? Object.assign({}, x, { text: txt.trim() }) : x)) }
     function remove(i) { setItems(items.filter((x, k) => k !== i)) }
     function unattach(i, f) { setItems(items.map((x, k) => k === i ? Object.assign({}, x, { files: x.files.filter(y => y !== f) }) : x)) }
@@ -63,7 +75,7 @@ Scope {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: { t.items = t.parse(text()); if (t.path === t.wishBoard) wishSync.restart() }
-        onLoadFailed: t.items = []
+        onLoadFailed: { t.items = []; t.when = { at: "", every: "" } }
     }
 
     // the "Rice wish list" board is copied into the handoff doc (RICE-HANDOFF.md §8b) after each change
@@ -77,7 +89,7 @@ Scope {
     function newBoard() {
         const taken = boards.map(x => x.name); let n = "New board", k = 1;
         while (taken.includes(n)) n = "New board " + (++k);
-        items = []; path = dir + "/" + n + ".md"; draft = true;       // a file only once something is added
+        items = []; when = { at: "", every: "" }; path = dir + "/" + n + ".md"; draft = true;       // a file only once something is added
     }
     function rename(n) {
         n = n.replace(/[\/\n]/g, " ").trim(); if (!n || n === name || !path) return

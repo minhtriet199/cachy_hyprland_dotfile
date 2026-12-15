@@ -917,9 +917,16 @@ Singleton {
     SvcSchedule { id: schedulePart
         onDue: n => { if (s.dndOn) s.heldReminders = s.heldReminders.concat([n]); else s.remind(n) } }
     property alias schedule: schedulePart
+    // ── times on to-dos, boards and notes (SvcPlans.qml): the same bubble ──
+    SvcPlans { id: plansPart; todo: todoPart; notes: notesPart
+        onDue: x => schedulePart.due({ hour: x.hour, min: x.min, text: x.title + "\n" + x.where, image: "" }) }
+    property alias plans: plansPart
     // ── to-do boards (SvcTodo.qml): bar ✓ card + big window ──
     SvcTodo { id: todoPart; svc: s }
     property alias todo: todoPart
+    // ── notes (SvcNotes.qml): the to-do card's Notes side, synced with the phone app ──
+    SvcNotes { id: notesPart }
+    property alias notes: notesPart
     // ── fitness tracker (SvcFit.qml): bar dumbbell card, data = the `fit` CLI's CSVs ──
     SvcFit { id: fitPart; svc: s }
     property alias fit: fitPart

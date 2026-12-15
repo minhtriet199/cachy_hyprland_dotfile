@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Io
 
-// Card deck for a to-do board (card deck button): one card per item not done yet. SHUFFLE = three casino riffles
+// Card deck for a to-do board (Shuffle above its list): one card per item not done yet. SHUFFLE = three casino riffles
 // (the deck splits in two halves that fall back interleaved), then the top 5 are dealt face down in a fan; the one you
 // pick flies to the middle and flips to show its item while the other four drop away.
 // Before the riffles, Python's random.SystemRandom (the kernel's /dev/urandom) shuffles the deck, then draws 5 random
@@ -59,7 +59,7 @@ Item {
     // the fan bobs in a slow wave while it waits for a pick
     property real tick: 0
     NumberAnimation on tick { from: 0; to: 2 * Math.PI; duration: 2400; loops: Animation.Infinite; running: root.phase === "pick" && root.picked < 0 }
-    signal closed()                                // ✓ Done: the pick is made, back to the board (nothing is ticked)
+    signal closed()                                // Back / ✓ Done: back to the board (nothing is ticked)
     onNChanged: if (phase === "idle" && n < 1) hand = []
 
     Process {
@@ -196,16 +196,16 @@ Item {
             text: root.n < 1 ? "Nothing left — all done!"
                 : root.phase === "shuffle" ? "Shuffling…" : root.phase === "deal" ? "Dealing…"
                 : root.phase === "pick" ? (root.reveal ? root.cheer : root.picked >= 0 ? "Ooh…" : "Pick a card…")
-                : root.n + (root.n === 1 ? " card" : " cards") + " in the deck"
+                : root.n + (root.n === 1 ? " card" : " cards")
             fam: "n"; px: 13; w: 800; color: Theme.textSoft
         }
         Row {
             id: btnRow
             anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 8
             UiCandy {
-                visible: root.reveal; width: 84; height: 38; radius: 19; bw: 2.5; drop: 3; hi: 2; fill: Theme.gLeaf; pressable: true
+                width: 84; height: 38; radius: 19; bw: 2.5; drop: 3; hi: 2; fill: root.reveal ? Theme.gLeaf : Theme.paper; pressable: true
                 onClicked: root.closed()
-                UiText { anchors.centerIn: parent; text: "✓ Done"; px: 14; w: 700; color: Theme.textDeep }
+                UiText { anchors.centerIn: parent; text: root.reveal ? "✓ Done" : "Back"; px: 14; w: 700; color: Theme.textDeep }
             }
             UiCandy {
                 readonly property bool busy: root.phase === "shuffle" || root.phase === "deal"

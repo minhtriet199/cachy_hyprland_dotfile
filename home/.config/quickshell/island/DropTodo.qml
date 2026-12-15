@@ -1,30 +1,31 @@
 import QtQuick
 
 // To-do card (bar ✓): the board you had open last (a new blank one the first time). Header: board name (click to
-// rename), progress, 🂠 card deck (shuffle, deal 5 unfinished items, pick one: TodoDeck), ☰ all boards, ⤢ big window, pin (stays up over other windows; opening a file pins it until
-// that window closes). Boards list: name, last change, progress; + New; trash asks once more.
+// rename), progress, ✎ notes (NotesView), ☰ all boards, ⤢ big window, pin (stays up over other windows; opening a file pins it until
+// that window closes). Shuffle beside the filters = the card deck (deal 5 unfinished items, pick one: TodoDeck). Boards list: name, last change, progress; + New; trash asks once more.
 DropCard {
     id: d
     property var svc
     readonly property var todo: svc.todo
     property bool listing: false
     property bool deck: false                      // the card deck instead of the list
+    property bool noting: false                    // the notes instead of the list
     property string sure: ""                       // board waiting for the second tap on its trash
     width: 380; headerH: 96
-    height: headerH + 8 + (listing ? Math.min(420, boardsCol.implicitHeight) : deck ? deckL.height : board.implicitHeight) + 16
-    Component.onCompleted: { todo.start(); board.focusField() }
+    height: headerH + 8 + (noting ? notesL.height : listing ? Math.min(420, boardsCol.implicitHeight) : deck ? deckL.height : board.implicitHeight) + 16
+    Component.onCompleted: { todo.start(); if (svc.notes.wantId) noting = true; else board.focusField() }
     function ago(ms) { return svc.ago(ms) || Qt.formatDateTime(new Date(ms), "d MMM yyyy") }
 
     // ── header ──
     Item {
         x: 24; y: 18; width: d.width - 48 - btns.width - 8; height: 62
-        UiText { text: d.listing ? d.todo.boards.length + " boards" : d.deck ? "Shuffle & pick" : d.todo.items.length ? d.todo.done + " / " + d.todo.items.length + " done" : "To-do"
+        UiText { text: d.noting ? "Synced with your phone" : d.listing ? d.todo.boards.length + " boards" : d.deck ? "Shuffle & pick" : d.todo.items.length ? d.todo.done + " / " + d.todo.items.length + " done" : "To-do"
             fam: "n"; px: 12; w: 900; track: 1; color: Theme.textDeep }
         // long names shrink to fit beside the buttons (16 px floor, clipped past that)
-        TextMetrics { id: nameTm; text: d.listing ? "Boards" : d.todo.name || "…"; font.family: Theme.display; font.weight: 700; font.pixelSize: 30 }
+        TextMetrics { id: nameTm; text: d.noting ? "Notes" : d.listing ? "Boards" : d.todo.name || "…"; font.family: Theme.display; font.weight: 700; font.pixelSize: 30 }
         UiStrokeText { visible: !nameIn.visible; y: 18 + (30 - px) / 2; width: parent.width; clip: true; text: nameTm.text
             px: Math.max(16, Math.min(30, 30 * (parent.width - 8) / Math.max(1, nameTm.advanceWidth))); weight: 700; strokeW: 6; strokeColor: Theme.ink
-            MouseArea { anchors.fill: parent; enabled: !d.listing; cursorShape: Qt.IBeamCursor
+            MouseArea { anchors.fill: parent; enabled: !d.listing && !d.noting; cursorShape: Qt.IBeamCursor
                 onClicked: { nameIn.text = d.todo.name; nameIn.visible = true; nameIn.forceActiveFocus(); nameIn.selectAll() } } }
         TextInput { id: nameIn; visible: false; y: 22; width: parent.width; clip: true
             font.family: Theme.display; font.weight: 700; font.pixelSize: 26; color: Theme.textDeep
@@ -36,8 +37,8 @@ DropCard {
         id: btns
         x: d.width - width - 24; y: 40; spacing: 6
         Repeater {
-            model: [["cards", () => { d.deck = !d.deck; d.listing = false }, d.deck],
-                    ["list", () => { d.listing = !d.listing; d.deck = false; if (d.listing) d.todo.list() }, d.listing],
+            model: [["pencil", () => { d.noting = !d.noting; d.deck = d.listing = false }, d.noting],
+                    ["list", () => { d.listing = !d.listing; d.deck = d.noting = false; if (d.listing) d.todo.list() }, d.listing],
                     ["full", () => d.todo.bigOpen = true, false],
                     ["pushpin", () => d.todo.pinned = !d.todo.pinned, d.todo.pinned]]
             delegate: UiCandy {
@@ -53,9 +54,10 @@ DropCard {
     // ── the board ──
     TodoBoard {
         id: board
-        visible: !d.listing && !d.deck
+        visible: !d.listing && !d.deck && !d.noting
         x: 14; y: d.headerH + 8; width: d.width - 28; listH: 360
         todo: d.todo
+        canShuffle: true; onShuffle: d.deck = true
     }
 
     // ── card deck (built only while open) ──
@@ -63,7 +65,15 @@ DropCard {
         id: deckL
         active: d.deck; visible: active
         x: 14; y: d.headerH + 8; width: d.width - 28; height: item ? item.implicitHeight : 0
-        sourceComponent: TodoDeck { width: deckL.width; todo: d.todo; onClosed: d.deck = false }
+        sourceComponent: TodoDeck { width: deckL.width; todo: d.todo; onClosed: d.deck = false; Component.onCompleted: shuffle() }
+    }
+
+    // ── notes (built only while open) ──
+    Loader {
+        id: notesL
+        active: d.noting; visible: active
+        x: 14; y: d.headerH + 8; width: d.width - 28; height: item ? item.implicitHeight : 0
+        sourceComponent: NotesView { width: notesL.width; svc: d.svc.notes }
     }
 
     // ── all boards ──

@@ -16,7 +16,7 @@ Scope {
     property bool started: false
     function start() { if (!started) { started = true; read.running = true } }
     property var d: ({ plan: { kcal: 2200, protein: 160, waterMl: 2500, goalKg: 70, startKg: 85, note: "" }, kcal: 0, prot: 0, water: 0,
-                       today: [], gym: [], presets: [], week: [], habits: {}, avgKg: 0, lastKg: 0, dayN: 1, logged: [], burn: 0, left: [2100, 2300] })
+                       today: [], gym: [], presets: [], week: [], habits: {}, avgKg: 0, lastKg: 0, dayN: 1, logged: [], burn: 0, left: [2100, 2300], steps: 0, lifts: [], report: {}, gymPlan: { loop: [], at: -1, done: false, now: "", routines: [] } })
 
     component Watch: FileView { printErrors: false; watchChanges: true; onFileChanged: { reload(); soon.restart() } }
     Watch { path: f.started ? f.dir + "/log.jsonl" : "" }

@@ -58,10 +58,11 @@ Scope {
     property bool pruned: false
     // sleeps until the next note (at most 60 s, so a suspend can't make it miss one)
     readonly property real next: { let m = Infinity; for (const n of notes) { const t = when(n); if (t > seen && t < m) m = t } return m }
+    property int beat: 0                      // works the sleep out anew each time (it used to keep the first 60 s: up to a minute late)
     Timer {
-        running: sc.next < Infinity; repeat: true; interval: Math.max(1000, Math.min(60000, sc.next - Date.now() + 500))
+        running: sc.next < Infinity; repeat: true; interval: { sc.beat; return Math.max(1000, Math.min(60000, sc.next - Date.now() + 500)) }
         onTriggered: { const now = Date.now()
             for (const n of sc.notes) { const t = sc.when(n); if (t > sc.seen && t <= now) sc.due(n) }
-            sc.seen = now }
+            sc.seen = now; sc.beat++ }
     }
 }

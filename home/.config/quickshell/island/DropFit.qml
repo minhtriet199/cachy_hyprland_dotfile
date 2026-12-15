@@ -1,32 +1,22 @@
 import QtQuick
 
-// Fitness card (bar dumbbell): kcal left (big), weight sticker, kcal / protein bars, saved foods to tap-log
-// (+ New: name · kcal · g), today's list with undo, weight + gym note fields, last 7 days, and "Coach" =
-// a new Claude chat in kitty with FITNESS-GUIDE.md + today pasted in. Data and writes: SvcFit (the `fit` CLI).
+// Fitness card (bar dumbbell), the same three tabs as the phone app. Header: kcal left (big), weight sticker, "Coach" =
+// a new Claude chat in kitty with FITNESS-GUIDE.md + today pasted in.
+//   Food = bars, search + tap to log, today's list · Gym = where the loop is, each exercise with its goal, log in place
+//   Week = weigh-in, last 7 days, habits, the coach's last report, every lift
+// Data, writes and all maths: SvcFit (the `fit` CLI).
 DropCard {
     id: d
     property var svc
     readonly property var fit: svc.fit
     readonly property var s: svc.fit.d               // today, plan, week, habits (fit json)
     property bool adding: false
+    property string tab: "food"                    // food · gym · week
     property string editing: ""                    // id of the Today row being edited
     width: 380; headerH: 124
     height: headerH + 10 + body.implicitHeight + 16
     Component.onCompleted: fit.start()
 
-    // small input box with a hint; Enter = accepted(text) and clears
-    component Field: UiCandy {
-        id: fd
-        property string hint
-        property alias input: ti
-        property alias validator: ti.validator
-        signal accepted(string text)
-        height: 34; radius: 11; bw: 2.5; drop: 0; hi: 0; fill: Theme.cream
-        TextInput { id: ti; x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; clip: true
-            font.family: Theme.display; font.weight: 600; font.pixelSize: 14; color: Theme.textDeep; selectByMouse: true
-            onAccepted: { fd.accepted(text); text = "" } }
-        UiText { visible: !ti.text && !ti.activeFocus; x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; text: fd.hint; fam: "n"; px: 12; w: 800; color: Theme.textSoft } // width: a long hint ends in "…" inside the box
-    }
     // ── header: kcal left + weight sticker ──
     UiText { x: 24; y: 18; text: "FITNESS · DAY " + d.s.dayN + (d.s.gym.length ? " · GYM ✓" : "") + (d.s.burn ? " · 🔥 " + Math.round(d.s.burn) : ""); fam: "n"; px: 11; w: 900; track: 1.4; color: Theme.textDeep }
     Row {
@@ -62,6 +52,26 @@ DropCard {
         id: body
         x: 16; y: d.headerH + 10; width: d.width - 32; spacing: 12
 
+        Row {
+            width: parent.width; spacing: 6
+            Repeater {
+                model: [["food", "Food"], ["gym", "Gym"], ["week", "Week"]]
+                delegate: UiCandy {
+                    id: tb
+                    required property var modelData
+                    readonly property bool on: d.tab === modelData[0]
+                    width: (body.width - 12) / 3; height: 32; radius: 11; bw: 2; drop: on ? 0 : 2; hi: 0; fill: on ? Theme.inkPhone : Theme.paper; pressable: true
+                    onClicked: d.tab = modelData[0]
+                    UiText { anchors.centerIn: parent; text: tb.modelData[1]; px: 14; w: 700; color: tb.on ? "#FFFFFF" : Theme.text }
+                }
+            }
+        }
+        Loader { width: parent.width; sourceComponent: ({ food: cFood, gym: cGym, week: cWeek })[d.tab] }
+    }
+
+    // ── Food ──
+    Component { id: cFood; Column {
+        spacing: 12
         FitBar { label: "CALORIES"; value: d.s.kcal; goal: d.s.plan.kcal; unit: ""; tint: Theme.sun }
         FitBar { label: "PROTEIN"; value: d.s.prot; goal: d.s.plan.protein; unit: " g"; tint: Theme.leaf; overOk: true }
         // water: + = 250 ml, − = take the last one back
@@ -80,14 +90,19 @@ DropCard {
             }
         }
 
+        FitBar { visible: d.s.steps > 0; label: "STEPS"; value: d.s.steps; goal: d.s.plan.steps || 8000; unit: ""; tint: Theme.lilac; overOk: true }
+
         // ── tap to log ──
         Column {
             width: parent.width; spacing: 6
-            UiText { text: "TAP TO LOG"; fam: "n"; px: 11; w: 900; track: 1; color: Theme.textMuted }
+            FitField { id: find; width: parent.width; hint: "Search your " + d.s.presets.length + " foods · Enter logs the first"
+                onAccepted: t => { if (t.trim() && found.length) d.fit.eat(found[0].name) }
+                readonly property string q: input.text.trim().toLowerCase().replace(/\s+/g, "-")
+                readonly property var found: q ? d.s.presets.filter(f => f.name.includes(q)).slice(0, 8) : [] }
             Flow {
                 width: parent.width; spacing: 6
                 Repeater {
-                    model: d.s.presets
+                    model: find.q ? find.found : d.s.presets.slice(0, 8)
                     delegate: UiCandy {
                         required property var modelData
                         required property int index
@@ -95,7 +110,7 @@ DropCard {
                         fill: index < 3 ? Theme.gLilac : Theme.paper; rotation: index < 3 ? Theme.tilt(index) : 0
                         onClicked: d.fit.eat(modelData.name)
                         Row { id: chip; anchors.centerIn: parent; spacing: 5
-                            UiText { text: modelData.name; px: 13; w: 700 }
+                            UiText { text: modelData.name; px: 13; w: 700; width: Math.min(implicitWidth, 250) }
                             UiText { text: modelData.kcal; fam: "n"; px: 10; w: 900; color: Theme.textSoft; anchors.verticalCenter: parent.verticalCenter } }
                     }
                 }
@@ -115,9 +130,9 @@ DropCard {
                     if (nKcal.input.text) d.fit.eat(nName.input.text, nKcal.input.text, nProt.input.text || "0"); else d.fit.eat(nName.input.text)
                     nName.input.text = nKcal.input.text = nProt.input.text = ""; d.adding = false
                 }
-                Field { id: nName; width: body.width - 2 * 66 - 40 - 18; hint: "Food (kcal optional)"; onAccepted: parent.save() }
-                Field { id: nKcal; width: 66; hint: "kcal"; onAccepted: parent.save(); validator: IntValidator { bottom: 0; top: 5000 } }
-                Field { id: nProt; width: 66; hint: "prot g"; onAccepted: parent.save(); validator: IntValidator { bottom: 0; top: 500 } }
+                FitField { id: nName; width: body.width - 2 * 66 - 40 - 18; hint: "Food (kcal optional)"; onAccepted: parent.save() }
+                FitField { id: nKcal; width: 66; hint: "kcal"; onAccepted: parent.save(); validator: IntValidator { bottom: 0; top: 5000 } }
+                FitField { id: nProt; width: 66; hint: "prot g"; onAccepted: parent.save(); validator: IntValidator { bottom: 0; top: 500 } }
                 UiCandy { width: 40; height: 34; radius: 11; bw: 2.5; drop: 2; hi: 0; fill: Theme.gGo; pressable: true; onClicked: parent.save()
                     Glyph { anchors.centerIn: parent; name: "check"; size: 16; stroke: 3 } }
             }
@@ -172,10 +187,10 @@ DropCard {
                                     eTime.input.text = row.modelData.time; eName.input.text = row.modelData.name
                                     eKcal.input.text = Math.round(row.modelData.kcal); eProt.input.text = Math.round(row.modelData.prot); eName.input.forceActiveFocus()
                                 }
-                                Field { id: eTime; width: 52; hint: "time"; onAccepted: row.save() }
-                                Field { id: eName; width: list.width - 52 - 52 - 44 - 2 * 30 - 5 * 4; hint: "food"; onAccepted: row.save() }
-                                Field { id: eKcal; width: 52; hint: "kcal"; onAccepted: row.save(); validator: IntValidator { bottom: 0; top: 5000 } }
-                                Field { id: eProt; width: 44; hint: "g"; onAccepted: row.save(); validator: IntValidator { bottom: 0; top: 500 } }
+                                FitField { id: eTime; width: 52; hint: "time"; onAccepted: row.save() }
+                                FitField { id: eName; width: list.width - 52 - 52 - 44 - 2 * 30 - 5 * 4; hint: "food"; onAccepted: row.save() }
+                                FitField { id: eKcal; width: 52; hint: "kcal"; onAccepted: row.save(); validator: IntValidator { bottom: 0; top: 5000 } }
+                                FitField { id: eProt; width: 44; hint: "g"; onAccepted: row.save(); validator: IntValidator { bottom: 0; top: 500 } }
                                 UiCandy { width: 30; height: 34; radius: 10; bw: 2; drop: 2; hi: 0; fill: Theme.gGo; pressable: true; onClicked: row.save()
                                     Glyph { anchors.centerIn: parent; name: "check"; size: 14; stroke: 3 } }
                                 UiCandy { width: 30; height: 34; radius: 10; bw: 2; drop: 2; hi: 0; fill: Theme.pinkSoft; pressable: true
@@ -187,13 +202,15 @@ DropCard {
                 }
             }
         }
+    } }
 
-        // ── weight + gym ──
-        Row {
-            spacing: 6
-            Field { width: 110; hint: "Weight kg"; onAccepted: t => d.fit.weigh(t); validator: DoubleValidator { bottom: 20; top: 300; decimals: 1 } }
-            Field { width: body.width - 116; hint: d.s.gym.length ? "Gym ✓ " + d.s.gym.length + " logged · add: bench 60x5x3 ↵" : "Gym: bench 60x5x3 · treadmill 20 min ↵"; onAccepted: t => d.fit.gym(t) }
-        }
+    // ── Gym ──
+    Component { id: cGym; FitGym { plan: d.s.gymPlan; fit: d.fit; notes: d.s.gym } }
+
+    // ── Week ──
+    Component { id: cWeek; Column {
+        spacing: 12
+        FitField { width: parent.width; hint: "Weight today, kg ↵"; onAccepted: t => d.fit.weigh(t); validator: DoubleValidator { bottom: 20; top: 300; decimals: 1 } }
 
         // ── last 7 days: kcal bar (line = target), protein ✓, weight, gym dot ──
         Row {
@@ -235,5 +252,35 @@ DropCard {
                     text: "💬 " + d.s.plan.note }
             }
         }
-    }
+
+        // ── the coach's last report ──
+        Column {
+            id: rep
+            readonly property var r: d.s.report
+            visible: !!r.summary; width: parent.width; spacing: 4
+            UiText { text: "COACH · " + String(rep.r.period).toUpperCase() + " TO " + rep.r.to; fam: "n"; px: 11; w: 900; track: 1; color: Theme.textMuted }
+            UiText { width: parent.width; wrapMode: Text.Wrap; text: rep.r.summary; fam: "n"; px: 12.5; w: 800; maximumLineCount: 5 }
+            Repeater { model: (rep.r.next || []).slice(0, 3)
+                delegate: UiText { required property string modelData; width: rep.width; wrapMode: Text.Wrap; maximumLineCount: 2; text: "→ " + modelData; fam: "n"; px: 12; w: 800; color: Theme.leafDeep } }
+        }
+
+        // ── every lift: last day's best set, and what it gained since the first time ──
+        Column {
+            visible: d.s.lifts.length > 0; width: parent.width; spacing: 3
+            UiText { text: "LIFTS · SINCE YOU STARTED"; fam: "n"; px: 11; w: 900; track: 1; color: Theme.textMuted }
+            Flickable {
+                width: parent.width; height: Math.min(156, lifts.implicitHeight); contentHeight: lifts.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
+                Column { id: lifts; width: parent.width
+                    Repeater { model: d.s.lifts
+                        delegate: Rectangle { id: lr; required property var modelData; required property int index
+                            readonly property var m: modelData
+                            width: lifts.width; height: 26; radius: 8; color: index % 2 ? "transparent" : Theme.cream
+                            UiText { x: 8; width: parent.width - 16 - 172; anchors.verticalCenter: parent.verticalCenter; text: lr.m.name; px: 13; w: 600 }
+                            UiText { anchors.right: parent.right; anchors.rightMargin: 74; anchors.verticalCenter: parent.verticalCenter; text: (lr.m.kg ? lr.m.kg + " kg × " : "") + lr.m.reps + (lr.m.kg ? "" : " reps"); fam: "n"; px: 11.5; w: 900 }
+                            UiText { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; fam: "n"; px: 11.5; w: 900
+                                readonly property real up: lr.m.upKg || lr.m.upReps
+                                text: lr.m.times < 2 ? "first" : !up ? "same" : (up > 0 ? "+" : "") + up + (lr.m.upKg ? " kg" : " reps"); color: up > 0 ? Theme.leafDeep : Theme.textSoft } } } }
+            }
+        }
+    } }
 }
